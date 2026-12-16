@@ -52,6 +52,14 @@ h1, h2, h3, h4, h5, h6,
     font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
 }
 
+/* Links use colour and weight for affordance, not underlines. */
+a,
+a:hover,
+a:focus,
+a:active {
+    text-decoration: none;
+}
+
 .back-to-top {
     position: fixed;
     display: none;
@@ -600,7 +608,7 @@ h1, h2, h3, h4, h5, h6,
 
 .ticker-strip a:hover {
     color: var(--primary);
-    text-decoration: underline;
+    text-decoration: none;
 }
 
 .nav-link.active::after {
