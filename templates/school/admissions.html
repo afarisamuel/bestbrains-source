@@ -105,6 +105,14 @@
         </p>
         <h2 class="display-2">{{ admission_content.form_title }}</h2>
         <p>{{ admission_content.form_subtitle }}</p>
+        {% if payments_enabled and application_fee %}
+          <p class="mb-0">
+            <i class="fa-solid fa-credit-card text-primary me-2"></i>
+            A non-refundable application fee of
+            <strong>{{ application_fee }} {{ fee_currency }}</strong> can be paid
+            securely online after you submit this form.
+          </p>
+        {% endif %}
       </div>
       <div class="row justify-content-center">
         <div class="col-lg-9">

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ member.name }} | {{ site_settings.school_name }}{% endblock %}
+
+{% block content %}
+  {% include "includes/page_header.html" %}
+
+  <div class="container-fluid py-5">
+    <div class="container py-5">
+      <div class="row g-5 align-items-start">
+        <div class="col-lg-4">
+          {% if member.photo %}
+            <img class="img-fluid w-100 rounded" src="{{ member.photo.url }}" alt="{{ member.name }}" loading="lazy">
+          {% else %}
+            <div class="bg-light border rounded d-flex align-items-center justify-content-center" style="height: 320px;">
+              <span class="display-1 text-primary fw-bold">{{ member.name|slice:":1" }}</span>
+            </div>
+          {% endif %}
+        </div>
+        <div class="col-lg-8">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-user-graduate"></i> {{ member.role }}
+          </p>
+          <h2 class="display-3 mb-3">{{ member.name }}</h2>
+          {% if member.department %}<p class="text-muted fw-bold mb-3">{{ member.department }}</p>{% endif %}
+          {% if member.bio %}<p class="fs-5">{{ member.bio|linebreaksbr }}</p>{% endif %}
+          {% if member.email %}
+            <p><i class="fa-solid fa-envelope text-primary me-2"></i><a href="mailto:{{ member.email }}">{{ member.email }}</a></p>
+          {% endif %}
+          <a href="{% url 'school:about' %}" class="btn btn-outline-primary mt-3">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Our Team
+          </a>
+        </div>
+      </div>
+
+      {% if colleagues %}
+        <div class="mt-5 pt-5 border-top">
+          <h3 class="mb-4">More of our educators</h3>
+          <div class="row g-4">
+            {% for colleague in colleagues %}
+              <div class="col-md-6 col-lg-3">
+                <a class="d-block bg-light border rounded p-4 h-100 text-decoration-none" href="{{ colleague.get_absolute_url }}">
+                  <h5>{{ colleague.name }}</h5>
+                  <p class="text-primary fw-bold mb-0">{{ colleague.role }}</p>
+                </a>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

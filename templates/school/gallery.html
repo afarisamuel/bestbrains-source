@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static images %}
 
 {% block title %}Gallery | {{ site_settings.school_name }}{% endblock %}
 
@@ -29,11 +29,12 @@
               <div class="course-item overflow-hidden bg-white border rounded h-100 d-flex flex-column">
                 {% if item.image %}
                   <a class="gallery-item" style="min-height: 240px;" href="{{ item.image.url }}" data-lightbox="school-gallery" data-title="{{ item.title }} — {{ item.caption }}">
-                    <img class="img-fluid w-100" src="{{ item.image.url }}" alt="{{ item.title }}">
+                    {% thumbnail_url item.image 600 as thumb_url %}
+                    <img class="img-fluid w-100" src="{{ thumb_url }}" alt="{{ item.title }}" loading="lazy">
                   </a>
                 {% else %}
                   <a class="gallery-item" style="min-height: 240px;" href="{% static 'img/gallery-1.jpg' %}" data-lightbox="school-gallery" data-title="{{ item.title }}">
-                    <img class="img-fluid w-100" src="{% static 'img/gallery-1.jpg' %}" alt="{{ item.title }}">
+                    <img class="img-fluid w-100" src="{% static 'img/gallery-1.jpg' %}" alt="{{ item.title }}" loading="lazy">
                   </a>
                 {% endif %}
                 <div class="p-4">

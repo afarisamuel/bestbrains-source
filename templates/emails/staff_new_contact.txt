@@ -1,0 +1,11 @@
+A new inquiry was submitted through the contact form.
+
+Name: {{ message.name }}
+Email: {{ message.email }}
+Phone: {{ message.phone|default:"—" }}
+Subject: {{ message.subject }}
+Received: {{ message.submitted_at|date:"j F Y, H:i" }}
+
+{{ message.message }}
+
+Reply directly to this email to contact the sender.

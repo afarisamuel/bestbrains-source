@@ -23,6 +23,10 @@ from django.urls import include, path
 from school.sitemaps import AnnouncementSitemap, EventSitemap, StaticViewSitemap
 from school.views import robots_txt
 
+admin.site.site_header = "Best Brains School Administration"
+admin.site.site_title = "Best Brains Admin"
+admin.site.index_title = "School management"
+
 sitemaps = {
     "static": StaticViewSitemap,
     "events": EventSitemap,

@@ -1,0 +1,13 @@
+A new application has been submitted.
+
+Student: {{ student_name }}
+Reference: {{ application.reference_code }}
+Grade: {{ application.get_applying_grade_display }}
+Parent: {{ application.parent_name }}
+Email: {{ application.parent_email }}
+Phone: {{ application.parent_phone }}
+Submitted: {{ application.submitted_at|date:"j F Y, H:i" }}
+{% if application.notes %}
+Notes: {{ application.notes }}
+{% endif %}
+Review this application in the school admin under Admissions applications.

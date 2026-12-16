@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ program.title }} | {{ site_settings.school_name }}{% endblock %}
+
+{% block content %}
+  {% include "includes/page_header.html" %}
+
+  <div class="container-fluid py-5">
+    <div class="container py-5">
+      <div class="row g-5 align-items-start">
+        <div class="col-lg-7">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-book"></i> {{ program.grade_range }}
+          </p>
+          <h2 class="display-3 mb-4">{{ program.title }}</h2>
+          <p class="fs-5 mb-4">{{ program.description|linebreaksbr }}</p>
+          {% if program.highlight_list %}
+            <h3 class="mb-3">Programme Highlights</h3>
+            <ul class="list-unstyled d-flex flex-column gap-2">
+              {% for item in program.highlight_list %}
+                <li><i class="fa-solid fa-check text-primary me-2"></i><span class="fw-bold text-dark">{{ item }}</span></li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          <div class="d-flex flex-wrap gap-3 mt-4">
+            <a href="{% url 'school:admissions' %}" class="btn btn-primary">
+              Apply for this programme <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+            <a href="{% url 'school:contact' %}" class="btn btn-outline-primary">Ask a question</a>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          {% if program.image %}
+            <img class="img-fluid w-100 rounded" src="{{ program.image.url }}" alt="{{ program.title }}" loading="lazy">
+          {% else %}
+            <img class="img-fluid w-100 rounded" src="{% static 'img/courses-1.jpg' %}" alt="{{ program.title }}" loading="lazy">
+          {% endif %}
+        </div>
+      </div>
+
+      {% if other_programs %}
+        <div class="mt-5 pt-5 border-top">
+          <h3 class="mb-4">Other academic pathways</h3>
+          <div class="row g-4">
+            {% for other in other_programs %}
+              <div class="col-md-4">
+                <a class="d-block bg-light border rounded p-4 h-100 text-decoration-none" href="{{ other.get_absolute_url }}">
+                  <span class="section-label fw-bold text-dark text-uppercase border rounded mb-2">{{ other.grade_range }}</span>
+                  <h4 class="mt-2">{{ other.title }}</h4>
+                  <span class="text-primary fw-bold">Learn more <i class="fa-solid fa-arrow-right ms-1"></i></span>
+                </a>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

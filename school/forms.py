@@ -1,5 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from .models import AdmissionApplication, ContactMessage
 
@@ -120,6 +121,22 @@ class AdmissionApplicationForm(HoneypotMixin, StyledFormMixin, forms.ModelForm):
                 f"File size must be under {self.MAX_FILE_SIZE_MB} MB."
             )
         return uploaded
+
+    def clean_date_of_birth(self):
+        date_of_birth = self.cleaned_data["date_of_birth"]
+        today = timezone.localdate()
+        if date_of_birth > today:
+            raise ValidationError("Date of birth cannot be in the future.")
+        age = (
+            today.year
+            - date_of_birth.year
+            - ((today.month, today.day) < (date_of_birth.month, date_of_birth.day))
+        )
+        if age < 2 or age > 25:
+            raise ValidationError(
+                "Please enter a valid date of birth for a school applicant."
+            )
+        return date_of_birth
 
     def clean_birth_certificate(self):
         return self._validate_file_size("birth_certificate")

@@ -53,6 +53,15 @@
               {% if application.sms_enrollment_num %}
                 <p class="mb-2"><strong>Student Enrollment #:</strong> <span class="text-primary fw-bold">{{ application.sms_enrollment_num }}</span></p>
               {% endif %}
+              {% if application.payment %}
+                <p class="mb-2"><strong>Application Fee:</strong>
+                  {% if application.payment.is_paid %}
+                    <span class="badge bg-success">Paid</span>
+                  {% else %}
+                    <span class="badge bg-secondary">{{ application.payment.get_status_display }}</span>
+                  {% endif %}
+                </p>
+              {% endif %}
               <p class="mb-0">
                 <strong>Current Status:</strong>
                 <span class="badge bg-primary text-dark fs-6 ms-1">{{ application.get_status_display }}</span>

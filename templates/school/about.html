@@ -129,7 +129,8 @@
                   <div class="p-4">
                     <span class="section-label fw-bold text-dark text-uppercase border rounded mb-2">{{ member.role }}</span>
                     <h4>{{ member.name }}</h4>
-                    {% if member.bio %}<p class="mb-0">{{ member.bio }}</p>{% endif %}
+                    {% if member.bio %}<p class="mb-3">{{ member.bio }}</p>{% endif %}
+                    <a href="{{ member.get_absolute_url }}" class="fw-bold text-primary">View profile <i class="fa-solid fa-arrow-right ms-1"></i></a>
                   </div>
                 </div>
               </div>
@@ -147,7 +148,8 @@
                   <h5>{{ member.name }}</h5>
                   <p class="text-primary fw-bold mb-1">{{ member.role }}</p>
                   {% if member.department %}<small class="text-muted d-block mb-2">{{ member.department }}</small>{% endif %}
-                  {% if member.bio %}<p class="mb-0 small">{{ member.bio }}</p>{% endif %}
+                  {% if member.bio %}<p class="mb-3 small">{{ member.bio }}</p>{% endif %}
+                  <a href="{{ member.get_absolute_url }}" class="small fw-bold text-primary">View profile <i class="fa-solid fa-arrow-right ms-1"></i></a>
                 </div>
               </div>
             {% endfor %}

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Django system checks
+        run: uv run python manage.py check
+
+      - name: Ensure migrations are committed
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Production deployment checks
+        env:
+          DJANGO_ENV: production
+          DJANGO_SECRET_KEY: ci-only-secret-key-that-is-longer-than-fifty-characters-000000
+          DJANGO_ALLOWED_HOSTS: example.com
+          DB_NAME: bestbrains
+          EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+        run: uv run python manage.py check --deploy
+
+      - name: Test suite
+        run: uv run python manage.py test --verbosity 2

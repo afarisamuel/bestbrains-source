@@ -6,7 +6,9 @@
   <title>{% block title %}{{ site_settings.school_name }}{% endblock %}</title>
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <meta name="description" content="{% block meta_description %}{{ page_header.meta_description|default:site_settings.meta_description }}{% endblock %}">
-  <link rel="canonical" href="{{ request.build_absolute_uri }}">
+  <meta name="robots" content="{% block robots_meta %}{{ robots_meta|default:'index, follow' }}{% endblock %}">
+  <meta name="theme-color" content="{{ site_settings.primary_color|default:'#1B365D' }}">
+  <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
@@ -56,7 +58,7 @@
 
   <!-- Icon Font Stylesheet -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 
   <!-- Libraries Stylesheet -->
   <link href="{% static 'lib/animate/animate.min.css' %}" rel="stylesheet">
@@ -68,8 +70,10 @@
   <!-- Template Stylesheet -->
   <link href="{% static 'css/style.css' %}" rel="stylesheet">
   {% block extra_head %}{% endblock %}
+  <noscript><style>#spinner{display:none!important}</style></noscript>
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
   <!-- Spinner Start -->
   <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
     <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
@@ -98,17 +102,17 @@
           {% if header_links %}
             {% for link in header_links %}
               <li class="nav-item">
-                <a class="nav-link {% if request.path == link.url %}active{% endif %}" href="{{ link.url }}">{{ link.label }}</a>
+                <a class="nav-link {% if request.path == link.url %}active{% endif %}" href="{{ link.url }}"{% if request.path == link.url %} aria-current="page"{% endif %}>{{ link.label }}</a>
               </li>
             {% endfor %}
           {% else %}
-            <li class="nav-item"><a class="nav-link {% if active_page == 'home' %}active{% endif %}" href="{% url 'school:home' %}">Home</a></li>
-            <li class="nav-item"><a class="nav-link {% if active_page == 'about' %}active{% endif %}" href="{% url 'school:about' %}">About</a></li>
-            <li class="nav-item"><a class="nav-link {% if active_page == 'gallery' %}active{% endif %}" href="{% url 'school:gallery' %}">Gallery</a></li>
-            <li class="nav-item"><a class="nav-link {% if active_page == 'events' %}active{% endif %}" href="{% url 'school:events' %}">Events</a></li>
-            <li class="nav-item"><a class="nav-link {% if active_page == 'announcements' %}active{% endif %}" href="{% url 'school:announcements' %}">Announcements</a></li>
-            <li class="nav-item"><a class="nav-link {% if active_page == 'admissions' %}active{% endif %}" href="{% url 'school:admissions' %}">Admissions</a></li>
-            <li class="nav-item"><a class="nav-link {% if active_page == 'contact' %}active{% endif %}" href="{% url 'school:contact' %}">Contact Us</a></li>
+            <li class="nav-item"><a class="nav-link {% if active_page == 'home' %}active{% endif %}" href="{% url 'school:home' %}"{% if active_page == 'home' %} aria-current="page"{% endif %}>Home</a></li>
+            <li class="nav-item"><a class="nav-link {% if active_page == 'about' %}active{% endif %}" href="{% url 'school:about' %}"{% if active_page == 'about' %} aria-current="page"{% endif %}>About</a></li>
+            <li class="nav-item"><a class="nav-link {% if active_page == 'gallery' %}active{% endif %}" href="{% url 'school:gallery' %}"{% if active_page == 'gallery' %} aria-current="page"{% endif %}>Gallery</a></li>
+            <li class="nav-item"><a class="nav-link {% if active_page == 'events' %}active{% endif %}" href="{% url 'school:events' %}"{% if active_page == 'events' %} aria-current="page"{% endif %}>Events</a></li>
+            <li class="nav-item"><a class="nav-link {% if active_page == 'announcements' %}active{% endif %}" href="{% url 'school:announcements' %}"{% if active_page == 'announcements' %} aria-current="page"{% endif %}>Announcements</a></li>
+            <li class="nav-item"><a class="nav-link {% if active_page == 'admissions' %}active{% endif %}" href="{% url 'school:admissions' %}"{% if active_page == 'admissions' %} aria-current="page"{% endif %}>Admissions</a></li>
+            <li class="nav-item"><a class="nav-link {% if active_page == 'contact' %}active{% endif %}" href="{% url 'school:contact' %}"{% if active_page == 'contact' %} aria-current="page"{% endif %}>Contact Us</a></li>
           {% endif %}
         </ul>
       </div>
@@ -116,7 +120,7 @@
   </nav>
   <!-- Navbar End -->
 
-  <main>
+  <main id="mainContent">
     {% if messages %}
       <div class="container" style="padding-top: 100px;">
         {% for message in messages %}
@@ -191,7 +195,7 @@
               <li><a href="{% url 'school:events' %}">Events</a></li>
               <li><a href="{% url 'school:announcements' %}">Announcements</a></li>
               <li><a href="{% url 'school:admissions' %}">Admissions</a></li>
-              <li><a href="/admin/">Admin Portal</a></li>
+              <li><a href="{% url 'admin:index' %}">Admin Portal</a></li>
             {% endif %}
           </ul>
         </div>
@@ -229,13 +233,21 @@
   </button>
 
   <!-- JavaScript Libraries -->
-  <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'lib/jquery/jquery.min.js' %}"></script>
+  <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'lib/wow/wow.min.js' %}"></script>
   <script src="{% static 'lib/easing/easing.min.js' %}"></script>
   <script src="{% static 'lib/waypoints/waypoints.min.js' %}"></script>
   <script src="{% static 'lib/lightbox/js/lightbox.min.js' %}"></script>
   <script src="{% static 'lib/counterup/counterup.min.js' %}"></script>
+
+  <!-- Fail-safe: never leave the page hidden behind the spinner -->
+  <script>
+    window.addEventListener("load", function () {
+      var spinner = document.getElementById("spinner");
+      if (spinner) { spinner.classList.remove("show"); }
+    });
+  </script>
 
   <!-- Template Javascript -->
   <script src="{% static 'js/main.js' %}"></script>

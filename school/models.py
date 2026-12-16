@@ -1,6 +1,9 @@
+import uuid
 from io import BytesIO
+from pathlib import Path
 
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.validators import FileExtensionValidator
 from django.db import models
@@ -8,6 +11,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 from PIL import Image, ImageOps
+
+from .colors import contrast_ratio
+from .storage import private_media_storage
 
 
 def optimize_image_field(image_field, max_width=1600):
@@ -24,7 +30,18 @@ def optimize_image_field(image_field, max_width=1600):
         new_height = int(float(img.height) * ratio)
         img = img.resize((max_width, new_height), Image.Resampling.LANCZOS)
         buf = BytesIO()
-        fmt = "PNG" if img.mode in ("RGBA", "LA", "P") else "JPEG"
+        # Keep the re-encoded bytes consistent with the filename extension so
+        # browsers receive the right Content-Type.
+        extension = Path(image_field.name).suffix.lower()
+        if extension in (".jpg", ".jpeg"):
+            img = img.convert("RGB")
+            fmt = "JPEG"
+        elif extension == ".png":
+            fmt = "PNG"
+        elif extension == ".webp":
+            fmt = "WEBP"
+        else:
+            fmt = "PNG" if img.mode in ("RGBA", "LA", "P") else "JPEG"
         if fmt == "JPEG" and img.mode != "RGB":
             img = img.convert("RGB")
         img.save(buf, format=fmt, optimize=True, quality=85)
@@ -32,6 +49,17 @@ def optimize_image_field(image_field, max_width=1600):
     except Exception:
         # Never block model save if an image format is unsupported
         pass
+
+
+def _unique_slug(model, value, max_length=180):
+    """Build a slug that does not collide with an existing row."""
+    base = slugify(value)[:max_length].strip("-") or "item"
+    slug = base
+    counter = 1
+    while model.objects.filter(slug=slug).exists():
+        slug = f"{base}-{counter}"
+        counter += 1
+    return slug
 
 
 class SingletonModel(models.Model):
@@ -126,6 +154,30 @@ class SiteSettings(SingletonModel):
     class Meta:
         verbose_name = "Site Settings"
         verbose_name_plural = "Site Settings"
+
+    def clean(self):
+        """Reject brand colours that make white text unreadable on buttons."""
+        super().clean()
+        for field_name in ("primary_color", "accent_color"):
+            value = getattr(self, field_name, "")
+            if not value:
+                continue
+            try:
+                ratio = contrast_ratio(value)
+            except ValueError as exc:
+                raise ValidationError(
+                    {field_name: "Enter a valid hex colour such as #1B365D."}
+                ) from exc
+            if ratio < 3.0:
+                raise ValidationError(
+                    {
+                        field_name: (
+                            f"{value} only reaches a {ratio:.1f}:1 contrast ratio "
+                            "against white. Choose a darker colour (aim for 4.5:1 "
+                            "or higher) so button and heading text stays readable."
+                        )
+                    }
+                )
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -418,6 +470,7 @@ class AcademicProgram(models.Model):
     """Dynamic academic divisions/programs showcased on Home and About."""
 
     title = models.CharField(max_length=120)
+    slug = models.SlugField(unique=True, blank=True, max_length=160)
     grade_range = models.CharField(max_length=60)
     description = models.TextField()
     highlights = models.TextField(
@@ -433,8 +486,13 @@ class AcademicProgram(models.Model):
         ordering = ["order", "id"]
 
     def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = _unique_slug(AcademicProgram, self.title)
         optimize_image_field(self.image)
         super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("school:program_detail", kwargs={"slug": self.slug})
 
     def __str__(self):
         return f"{self.title} ({self.grade_range})"
@@ -545,6 +603,7 @@ class StaffMember(models.Model):
     """Dynamic faculty and leadership directory."""
 
     name = models.CharField(max_length=120)
+    slug = models.SlugField(unique=True, blank=True, max_length=160)
     role = models.CharField(max_length=120)
     department = models.CharField(max_length=100, blank=True)
     bio = models.TextField(blank=True)
@@ -558,8 +617,13 @@ class StaffMember(models.Model):
         ordering = ["-is_leadership", "order", "name"]
 
     def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = _unique_slug(StaffMember, self.name)
         optimize_image_field(self.photo)
         super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("school:staff_detail", kwargs={"slug": self.slug})
 
     def __str__(self):
         return f"{self.name} - {self.role}"
@@ -884,18 +948,21 @@ class AdmissionApplication(models.Model):
 
     birth_certificate = models.FileField(
         upload_to="applications/documents/",
+        storage=private_media_storage,
         blank=True,
         null=True,
         validators=[FileExtensionValidator(["pdf", "jpg", "jpeg", "png"])],
     )
     academic_transcript = models.FileField(
         upload_to="applications/documents/",
+        storage=private_media_storage,
         blank=True,
         null=True,
         validators=[FileExtensionValidator(["pdf", "jpg", "jpeg", "png"])],
     )
     immunization_record = models.FileField(
         upload_to="applications/documents/",
+        storage=private_media_storage,
         blank=True,
         null=True,
         validators=[FileExtensionValidator(["pdf", "jpg", "jpeg", "png"])],
@@ -1024,17 +1091,104 @@ class Achievement(models.Model):
 
 
 class NewsletterSubscriber(models.Model):
-    """Subscribers collected from the Home page newsletter section."""
+    """Subscribers collected from the Home page newsletter section.
+
+    Uses double opt-in: ``is_confirmed`` only becomes true after the subscriber
+    clicks the link in the confirmation email. Every email includes an
+    unsubscribe token, as required by CAN-SPAM and GDPR.
+    """
 
     email = models.EmailField(unique=True)
+    confirmation_token = models.UUIDField(
+        default=uuid.uuid4, editable=False, db_index=True
+    )
+    unsubscribe_token = models.UUIDField(
+        default=uuid.uuid4, editable=False, db_index=True
+    )
+    is_confirmed = models.BooleanField(default=False)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    unsubscribed_at = models.DateTimeField(null=True, blank=True)
     subscribed_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["-subscribed_at"]
 
+    def confirm(self):
+        self.is_confirmed = True
+        self.is_active = True
+        self.confirmed_at = timezone.now()
+        self.unsubscribed_at = None
+        self.save(
+            update_fields=[
+                "is_confirmed",
+                "is_active",
+                "confirmed_at",
+                "unsubscribed_at",
+            ]
+        )
+
+    def unsubscribe(self):
+        self.is_active = False
+        self.unsubscribed_at = timezone.now()
+        self.save(update_fields=["is_active", "unsubscribed_at"])
+
     def __str__(self):
         return self.email
+
+
+class ApplicationPayment(models.Model):
+    """Optional application fee payment initiated from the admissions flow."""
+
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("paid", "Paid"),
+        ("failed", "Failed"),
+        ("abandoned", "Abandoned"),
+    ]
+
+    application = models.OneToOneField(
+        AdmissionApplication,
+        on_delete=models.CASCADE,
+        related_name="payment",
+    )
+    provider = models.CharField(max_length=20, default="paystack")
+    reference = models.CharField(max_length=64, unique=True)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    currency = models.CharField(max_length=3, default="USD")
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default="pending"
+    )
+    provider_reference = models.CharField(max_length=120, blank=True)
+    checkout_url = models.URLField(blank=True)
+    raw_response = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def is_paid(self):
+        return self.status == "paid"
+
+    def mark_paid(self, provider_reference="", raw_response=None):
+        self.status = "paid"
+        self.provider_reference = provider_reference or self.provider_reference
+        self.paid_at = timezone.now()
+        if raw_response is not None:
+            self.raw_response = raw_response
+        self.save(
+            update_fields=[
+                "status",
+                "provider_reference",
+                "paid_at",
+                "raw_response",
+            ]
+        )
+
+    def __str__(self):
+        return f"{self.reference} ({self.get_status_display()})"
 
 
 class GradeMapping(models.Model):

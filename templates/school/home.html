@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static images %}
 
 {% block title %}{{ site_settings.school_name }} | {{ site_settings.tagline }}{% endblock %}
 
@@ -187,9 +187,9 @@
             <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
               <div class="course-item overflow-hidden bg-white border rounded h-100 d-flex flex-column">
                 {% if program.image %}
-                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{{ program.image.url }}" alt="{{ program.title }}">
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{{ program.image.url }}" alt="{{ program.title }}" loading="lazy">
                 {% else %}
-                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{% static 'img/courses-1.jpg' %}" alt="{{ program.title }}">
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{% static 'img/courses-1.jpg' %}" alt="{{ program.title }}" loading="lazy">
                 {% endif %}
                 <div class="p-4 d-flex flex-column flex-grow-1">
                   <div class="d-flex justify-content-between align-items-center mb-3">
@@ -204,8 +204,8 @@
                       {% endfor %}
                     </ul>
                   {% endif %}
-                  <a href="{% url 'school:admissions' %}" class="btn btn-sm btn-outline-primary py-2 px-4 mt-auto">
-                    Explore Admissions <i class="fa-solid fa-arrow-right ms-1"></i>
+                  <a href="{{ program.get_absolute_url }}" class="btn btn-sm btn-outline-primary py-2 px-4 mt-auto">
+                    Explore Programme <i class="fa-solid fa-arrow-right ms-1"></i>
                   </a>
                 </div>
               </div>
@@ -308,7 +308,8 @@
             <div class="col-md-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
               {% if item.image %}
                 <a class="gallery-item rounded" href="{{ item.image.url }}" data-lightbox="home-gallery" data-title="{{ item.title }}">
-                  <img class="img-fluid w-100" src="{{ item.image.url }}" alt="{{ item.title }}">
+                  {% thumbnail_url item.image 600 as thumb_url %}
+                  <img class="img-fluid w-100" src="{{ thumb_url }}" alt="{{ item.title }}" loading="lazy">
                 </a>
               {% else %}
                 <a class="gallery-item rounded" href="{% url 'school:gallery' %}">

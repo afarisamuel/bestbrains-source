@@ -11,6 +11,11 @@ wheels/
 
 # Local environment & runtime data
 .env
+.env.*
+!.env.example
+!.env.production.example
 db.sqlite3
 staticfiles/
 media/
+private_media/
+*.log

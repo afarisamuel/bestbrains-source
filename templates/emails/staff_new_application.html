@@ -1,0 +1,20 @@
+{% extends "emails/base_email.html" %}
+{% block header %}New application{% endblock %}
+{% block content %}
+  <p style="margin:0 0 16px;font-size:16px;">A new application has been submitted.</p>
+  <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;background:#f3f6fb;border-radius:8px;margin:0 0 20px;">
+    <tr>
+      <td style="padding:16px 20px;font-size:14px;line-height:1.7;">
+        <strong>Student:</strong> {{ student_name }}<br>
+        <strong>Reference:</strong> {{ application.reference_code }}<br>
+        <strong>Grade:</strong> {{ application.get_applying_grade_display }}<br>
+        <strong>Parent:</strong> {{ application.parent_name }}<br>
+        <strong>Email:</strong> {{ application.parent_email }}<br>
+        <strong>Phone:</strong> {{ application.parent_phone }}<br>
+        <strong>Submitted:</strong> {{ application.submitted_at|date:"j F Y, H:i" }}
+      </td>
+    </tr>
+  </table>
+  {% if application.notes %}<p style="margin:0 0 16px;"><strong>Notes:</strong> {{ application.notes }}</p>{% endif %}
+  <p style="margin:0;">Review this application in the school admin under Admissions applications.</p>
+{% endblock %}

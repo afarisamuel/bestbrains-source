@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Application Submitted | {{ site_settings.school_name }}{% endblock %}
+
+{% block content %}
+  <div class="container-fluid inner-hero has-bg">
+    <div class="container position-relative">
+      <div class="row justify-content-center text-center">
+        <div class="col-lg-8">
+          <p class="section-label fw-bold text-white text-uppercase border rounded mb-3">
+            <i class="fa-solid fa-circle-check"></i> Application Received
+          </p>
+          <h1 class="display-2 mb-3">Thank You</h1>
+          <p class="fs-5 mb-0 text-white-50">
+            We have received the application for
+            {{ application.student_first_name }} {{ application.student_last_name }}.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid bg-white py-5">
+    <div class="container py-5">
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="bg-light border rounded p-4 p-md-5 mb-4">
+            <div class="row g-4">
+              <div class="col-md-6">
+                <small class="text-muted d-block">Reference code</small>
+                <strong class="fs-4 text-primary">{{ application.reference_code }}</strong>
+              </div>
+              <div class="col-md-6">
+                <small class="text-muted d-block">Grade applied for</small>
+                <strong class="fs-6 text-dark">{{ application.get_applying_grade_display }}</strong>
+              </div>
+              <div class="col-md-6">
+                <small class="text-muted d-block">Submitted</small>
+                <strong class="fs-6 text-dark">{{ application.submitted_at|date:"M d, Y H:i" }}</strong>
+              </div>
+              <div class="col-md-6">
+                <small class="text-muted d-block">Contact email</small>
+                <strong class="fs-6 text-dark">{{ application.parent_email }}</strong>
+              </div>
+            </div>
+            <hr>
+            <p class="mb-0">
+              A confirmation email has been sent to {{ application.parent_email }}.
+              Keep your reference code safe — you will need it to track progress.
+            </p>
+          </div>
+
+          {% if payments_enabled and application_fee %}
+            <div class="bg-white border border-2 border-primary rounded p-4 p-md-5 mb-4">
+              <h3 class="mb-2">Application fee</h3>
+              {% if payment and payment.is_paid %}
+                <p class="mb-1">
+                  <span class="badge bg-success fs-6">Paid</span>
+                  {{ payment.amount }} {{ payment.currency }}
+                </p>
+                <p class="mb-0 text-muted">Paid on {{ payment.paid_at|date:"M d, Y H:i" }}.</p>
+              {% else %}
+                <p class="mb-3">
+                  The application fee is
+                  <strong>{{ application_fee }} {{ fee_currency }}</strong>.
+                  Complete payment to move your application into review.
+                </p>
+                <form method="post" action="{% url 'school:payment_start' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-primary">
+                    Pay {{ application_fee }} {{ fee_currency }}
+                    <i class="fa-solid fa-arrow-right ms-1"></i>
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          <div class="d-flex flex-wrap gap-3">
+            <a href="{% url 'school:admission_status' %}" class="btn btn-primary">
+              Track Application <i class="fa-solid fa-magnifying-glass ms-1"></i>
+            </a>
+            <a href="{% url 'school:home' %}" class="btn btn-outline-primary">Back to Home</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -3,9 +3,8 @@ import csv
 from django.conf import settings
 from django.contrib import admin, messages
 from django.http import HttpResponse
+from django.urls import reverse
 from django.utils.html import format_html
-
-from .services.basic_sms import sync_application_to_basic_sms
 
 from .models import (
     AboutPageContent,
@@ -17,6 +16,7 @@ from .models import (
     AdmissionRequirement,
     AdmissionStep,
     Announcement,
+    ApplicationPayment,
     CampusFacility,
     ClubActivity,
     ContactMessage,
@@ -39,6 +39,8 @@ from .models import (
     Testimonial,
     TuitionFee,
 )
+from .services import notifications
+from .services.basic_sms import sync_application_to_basic_sms
 
 
 class SingletonAdmin(admin.ModelAdmin):
@@ -176,8 +178,10 @@ class SchoolStatAdmin(admin.ModelAdmin):
 
 @admin.register(AcademicProgram)
 class AcademicProgramAdmin(admin.ModelAdmin):
-    list_display = ("title", "grade_range", "order", "is_active")
+    list_display = ("title", "grade_range", "slug", "order", "is_active")
     list_editable = ("order", "is_active")
+    prepopulated_fields = {"slug": ("title",)}
+    search_fields = ("title", "grade_range", "description")
 
 
 @admin.register(Testimonial)
@@ -204,6 +208,7 @@ class StaffMemberAdmin(ImagePreviewMixin, admin.ModelAdmin):
     list_filter = ("is_leadership", "is_active", "department")
     list_editable = ("order", "is_active")
     search_fields = ("name", "role", "department")
+    prepopulated_fields = {"slug": ("name",)}
 
 
 @admin.register(GalleryCategory)
@@ -274,9 +279,16 @@ def _bulk_enroll_applications(
     synced = 0
     failed = 0
     for application in queryset:
-        if application.status != "accepted":
+        previous_status = application.status
+        if previous_status != "accepted":
             application.status = "accepted"
             application.save(update_fields=["status"])
+            notifications.send_application_status_update(
+                application,
+                dict(AdmissionApplication.STATUS_CHOICES).get(
+                    previous_status, previous_status
+                ),
+            )
         ok, msg = sync_application_to_basic_sms(
             application, confirm_different_child=confirm_different_child
         )
@@ -321,8 +333,8 @@ class AdmissionApplicationAdmin(admin.ModelAdmin):
         "parent_name",
         "parent_email",
         "status",
+        "possible_duplicate",
         "sms_enrollment_num",
-        "sms_synced_at",
         "submitted_at",
     )
     list_filter = ("status", "applying_grade", "submitted_at")
@@ -337,15 +349,150 @@ class AdmissionApplicationAdmin(admin.ModelAdmin):
     readonly_fields = (
         "reference_code",
         "submitted_at",
+        "possible_duplicate",
+        "birth_certificate_link",
+        "academic_transcript_link",
+        "immunization_record_link",
+        "payment_status",
         "sms_student_id",
         "sms_enrollment_num",
         "sms_synced_at",
         "sms_sync_error",
     )
+    fieldsets = (
+        (
+            "Student",
+            {
+                "fields": (
+                    "student_first_name",
+                    "student_last_name",
+                    "date_of_birth",
+                    "gender",
+                    "applying_grade",
+                    "previous_school",
+                )
+            },
+        ),
+        (
+            "Parent / Guardian",
+            {
+                "fields": (
+                    "parent_name",
+                    "parent_email",
+                    "parent_phone",
+                    "address",
+                    "notes",
+                )
+            },
+        ),
+        (
+            "Documents (private)",
+            {
+                "fields": (
+                    "birth_certificate_link",
+                    "academic_transcript_link",
+                    "immunization_record_link",
+                ),
+                "description": (
+                    "Documents are stored outside the public media folder and "
+                    "downloads are logged."
+                ),
+            },
+        ),
+        (
+            "Review",
+            {
+                "fields": (
+                    "reference_code",
+                    "status",
+                    "submitted_at",
+                    "possible_duplicate",
+                    "payment_status",
+                )
+            },
+        ),
+        (
+            "Basic-SMS sync",
+            {
+                "fields": (
+                    "sms_student_id",
+                    "sms_enrollment_num",
+                    "sms_synced_at",
+                    "sms_sync_error",
+                ),
+                "classes": ("collapse",),
+            },
+        ),
+    )
     actions = [approve_and_sync_to_sms, force_enroll_to_sms, export_as_csv]
 
+    def _document_link(self, obj, field_name, label):
+        document = getattr(obj, field_name, None)
+        if not document:
+            return "—"
+        return format_html(
+            '<a href="{}" target="_blank" rel="noopener">{} (download)</a>',
+            reverse(
+                "school:application_document",
+                kwargs={"pk": obj.pk, "field": field_name},
+            ),
+            label,
+        )
+
+    @admin.display(description="Birth certificate")
+    def birth_certificate_link(self, obj):
+        return self._document_link(obj, "birth_certificate", "Birth certificate")
+
+    @admin.display(description="Academic transcript")
+    def academic_transcript_link(self, obj):
+        return self._document_link(obj, "academic_transcript", "Academic transcript")
+
+    @admin.display(description="Immunization record")
+    def immunization_record_link(self, obj):
+        return self._document_link(obj, "immunization_record", "Immunization record")
+
+    @admin.display(boolean=True, description="Possible duplicate")
+    def possible_duplicate(self, obj):
+        return (
+            AdmissionApplication.objects.filter(
+                student_first_name__iexact=obj.student_first_name,
+                student_last_name__iexact=obj.student_last_name,
+                date_of_birth=obj.date_of_birth,
+            )
+            .exclude(pk=obj.pk)
+            .exists()
+        )
+
+    @admin.display(description="Application fee")
+    def payment_status(self, obj):
+        payment = ApplicationPayment.objects.filter(application=obj).first()
+        if payment is None:
+            return "Not started"
+        return format_html(
+            "{} — {} {}",
+            payment.get_status_display(),
+            payment.amount,
+            payment.currency,
+        )
+
     def save_model(self, request, obj, form, change):
+        previous_status = None
+        if change:
+            previous_status = (
+                AdmissionApplication.objects.filter(pk=obj.pk)
+                .values_list("status", flat=True)
+                .first()
+            )
         super().save_model(request, obj, form, change)
+
+        if change and previous_status and previous_status != obj.status:
+            notifications.send_application_status_update(
+                obj,
+                dict(AdmissionApplication.STATUS_CHOICES).get(
+                    previous_status, previous_status
+                ),
+            )
+
         if (
             obj.status == "accepted"
             and not obj.sms_student_id
@@ -364,13 +511,29 @@ class ContactPageContentAdmin(SingletonAdmin):
     pass
 
 
+@admin.action(description="Mark selected messages as read")
+def mark_messages_read(modeladmin, request, queryset):
+    updated = queryset.update(is_read=True)
+    modeladmin.message_user(
+        request, f"Marked {updated} message(s) as read.", level=messages.SUCCESS
+    )
+
+
+@admin.action(description="Mark selected messages as unread")
+def mark_messages_unread(modeladmin, request, queryset):
+    updated = queryset.update(is_read=False)
+    modeladmin.message_user(
+        request, f"Marked {updated} message(s) as unread.", level=messages.SUCCESS
+    )
+
+
 @admin.register(ContactMessage)
 class ContactMessageAdmin(admin.ModelAdmin):
     list_display = ("subject", "name", "email", "is_read", "submitted_at")
     list_filter = ("is_read", "submitted_at")
     search_fields = ("name", "email", "subject", "message")
     readonly_fields = ("submitted_at",)
-    actions = [export_as_csv]
+    actions = [mark_messages_read, mark_messages_unread, export_as_csv]
 
 
 @admin.register(CampusFacility)
@@ -387,13 +550,80 @@ class AchievementAdmin(admin.ModelAdmin):
     list_editable = ("order", "is_active")
 
 
+@admin.action(description="Resend confirmation email")
+def resend_newsletter_confirmation(modeladmin, request, queryset):
+    sent = 0
+    for subscriber in queryset:
+        confirm_url = request.build_absolute_uri(
+            reverse(
+                "school:newsletter_confirm",
+                kwargs={"token": subscriber.confirmation_token},
+            )
+        )
+        unsubscribe_url = request.build_absolute_uri(
+            reverse(
+                "school:newsletter_unsubscribe",
+                kwargs={"token": subscriber.unsubscribe_token},
+            )
+        )
+        if notifications.send_newsletter_confirmation(
+            subscriber, confirm_url, unsubscribe_url
+        ):
+            sent += 1
+    modeladmin.message_user(
+        request, f"Sent {sent} confirmation email(s).", level=messages.SUCCESS
+    )
+
+
 @admin.register(NewsletterSubscriber)
 class NewsletterSubscriberAdmin(admin.ModelAdmin):
-    list_display = ("email", "is_active", "subscribed_at")
-    list_filter = ("is_active", "subscribed_at")
+    list_display = (
+        "email",
+        "is_confirmed",
+        "is_active",
+        "confirmed_at",
+        "unsubscribed_at",
+        "subscribed_at",
+    )
+    list_filter = ("is_confirmed", "is_active", "subscribed_at")
     search_fields = ("email",)
-    readonly_fields = ("subscribed_at",)
-    actions = [export_as_csv]
+    readonly_fields = ("confirmation_token", "unsubscribe_token", "subscribed_at")
+    actions = [resend_newsletter_confirmation, export_as_csv]
+
+
+@admin.register(ApplicationPayment)
+class ApplicationPaymentAdmin(admin.ModelAdmin):
+    list_display = (
+        "reference",
+        "application",
+        "provider",
+        "amount",
+        "currency",
+        "status",
+        "paid_at",
+        "created_at",
+    )
+    list_filter = ("provider", "status", "created_at")
+    search_fields = (
+        "reference",
+        "provider_reference",
+        "application__reference_code",
+        "application__parent_email",
+    )
+    readonly_fields = (
+        "reference",
+        "provider",
+        "amount",
+        "currency",
+        "provider_reference",
+        "checkout_url",
+        "raw_response",
+        "created_at",
+        "paid_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
 
 
 @admin.register(GradeMapping)

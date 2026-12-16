@@ -1,0 +1,20 @@
+{% extends "emails/base_email.html" %}
+{% block header %}Application update{% endblock %}
+{% block content %}
+  <p style="margin:0 0 16px;font-size:16px;">Dear {{ application.parent_name }},</p>
+  <p style="margin:0 0 16px;">
+    The status of your application for {{ application.student_first_name }}
+    {{ application.student_last_name }} has changed.
+  </p>
+  <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;background:#f3f6fb;border-radius:8px;margin:0 0 20px;">
+    <tr>
+      <td style="padding:16px 20px;font-size:14px;line-height:1.7;">
+        <strong>Reference:</strong> {{ application.reference_code }}<br>
+        <strong>Previous status:</strong> {{ previous_status }}<br>
+        <strong>New status:</strong> {{ application.get_status_display }}
+      </td>
+    </tr>
+  </table>
+  {% if site_url %}<p style="margin:0 0 16px;"><a href="{{ status_url }}" style="color:#1B365D;font-weight:bold;">View your application</a></p>{% endif %}
+  <p style="margin:0;">Warm regards,<br>The Admissions Office<br>{{ site_name }}</p>
+{% endblock %}

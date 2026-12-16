@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | {{ site_settings.school_name }}{% endblock %}
+
+{% block content %}
+  <div class="container-fluid py-5">
+    <div class="container py-5">
+      <div class="row justify-content-center">
+        <div class="col-lg-6">
+          <div class="bg-white border rounded p-4 p-md-5 text-center">
+            <div class="btn-square text-dark mx-auto mb-4">
+              <i class="fa-solid fa-envelope-circle-check"></i>
+            </div>
+            <h1 class="display-4 mb-3">{{ title }}</h1>
+            <p class="mb-4">{{ message }}</p>
+            {% if show_unsubscribe_form %}
+              <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">Unsubscribe</button>
+                <a href="{% url 'school:home' %}" class="btn btn-outline-primary">Keep Subscribed</a>
+              </form>
+            {% else %}
+              <a href="{% url 'school:home' %}" class="btn btn-primary">
+                Return Home <i class="fa-solid fa-arrow-right ms-1"></i>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

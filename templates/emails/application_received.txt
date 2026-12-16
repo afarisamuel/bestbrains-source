@@ -1,0 +1,16 @@
+Dear {{ application.parent_name }},
+
+Thank you for applying to {{ site_name }} for {{ student_name }}.
+
+We have received your application and our admissions team will review it shortly.
+
+Reference code: {{ application.reference_code }}
+Grade applied for: {{ application.get_applying_grade_display }}
+Submitted: {{ application.submitted_at|date:"j F Y, H:i" }}
+
+Keep your reference code safe — you will need it to track progress.
+{% if site_url %}Track your application: {{ status_url }}{% endif %}
+
+Warm regards,
+The Admissions Office
+{{ site_name }}

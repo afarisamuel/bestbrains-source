@@ -1,0 +1,13 @@
+Dear {{ application.parent_name }},
+
+The status of your application for {{ application.student_first_name }} {{ application.student_last_name }} has changed.
+
+Reference: {{ application.reference_code }}
+Previous status: {{ previous_status }}
+New status: {{ application.get_status_display }}
+{% if site_url %}
+View your application: {{ status_url }}
+{% endif %}
+Warm regards,
+The Admissions Office
+{{ site_name }}

@@ -1,0 +1,11 @@
+Hi {{ message.name }},
+
+Thank you for contacting {{ site_name }}. Our office has received your message and
+will reply within one school day.
+
+Subject: {{ message.subject }}
+
+{{ message.message }}
+
+Warm regards,
+{{ site_name }}

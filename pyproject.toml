@@ -1,7 +1,7 @@
 [project]
 name = "bestbrains"
 version = "0.1.0"
-description = "Add your description here"
+description = "Best Brains Future Island Preparatory School website"
 readme = "README.md"
 authors = [
     { name = "afarisamuel", email = "afari@softivite.com" }
@@ -9,14 +9,33 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "django>=6.1.4",
+    "django-ratelimit>=4.1",
+    "gunicorn>=27.0.1",
     "pillow>=13.0.0",
+    "psycopg[binary]>=3.2",
     "python-dotenv>=1.2.4",
     "whitenoise>=6.12.0",
 ]
 
-[project.scripts]
-bestbrains = "bestbrains:main"
-
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+exclude = [
+    ".venv",
+    "school/migrations",
+    "static",
+    "staticfiles",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]

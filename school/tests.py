@@ -1,30 +1,39 @@
 import io
 import json
 from datetime import date, timedelta
+from decimal import Decimal
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
 
-from .services.basic_sms import sync_application_to_basic_sms
-
 from .models import (
     AdmissionApplication,
     Announcement,
+    ApplicationPayment,
     ContactMessage,
     Event,
     NewsletterSubscriber,
     SiteSettings,
 )
+from .services.basic_sms import sync_application_to_basic_sms
 
 
 class SchoolWebsiteTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("seed_school_data")
+
+    def setUp(self):
+        cache.clear()
 
     def test_all_primary_pages_render(self):
         url_names = [
@@ -135,7 +144,10 @@ class SchoolWebsiteTests(TestCase):
         )
         self.assertEqual(sub_response.status_code, 200)
         self.assertEqual(NewsletterSubscriber.objects.count(), 1)
-        self.assertContains(sub_response, "Thank you for subscribing")
+        subscriber = NewsletterSubscriber.objects.get()
+        self.assertFalse(subscriber.is_confirmed)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertContains(sub_response, "Check your inbox and click the confirmation link")
 
     def test_event_ics_calendar_export(self):
         event = Event.objects.first()
@@ -328,3 +340,304 @@ class SchoolWebsiteTests(TestCase):
         self.assertContains(response, "Morning Arrival &amp; Advisory")
         self.assertContains(response, "National STEM Alliance")
         self.assertContains(response, 'id="visit-campus"')
+
+    # ------------------------------------------------------------------
+    # Newsletter, rate limiting, and privacy
+    # ------------------------------------------------------------------
+
+    def test_newsletter_double_opt_in_and_unsubscribe(self):
+        self.client.post(
+            reverse("school:home"), {"newsletter_email": "parent@example.com"}
+        )
+        subscriber = NewsletterSubscriber.objects.get()
+        self.assertFalse(subscriber.is_confirmed)
+
+        confirm = self.client.get(
+            reverse(
+                "school:newsletter_confirm",
+                kwargs={"token": subscriber.confirmation_token},
+            )
+        )
+        self.assertEqual(confirm.status_code, 200)
+        subscriber.refresh_from_db()
+        self.assertTrue(subscriber.is_confirmed)
+        self.assertIsNotNone(subscriber.confirmed_at)
+
+        page = self.client.get(
+            reverse(
+                "school:newsletter_unsubscribe",
+                kwargs={"token": subscriber.unsubscribe_token},
+            )
+        )
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Unsubscribe from our newsletter")
+
+        self.client.post(
+            reverse(
+                "school:newsletter_unsubscribe",
+                kwargs={"token": subscriber.unsubscribe_token},
+            )
+        )
+        subscriber.refresh_from_db()
+        self.assertFalse(subscriber.is_active)
+        self.assertIsNotNone(subscriber.unsubscribed_at)
+
+    def test_contact_rate_limit_blocks_sixth_submission(self):
+        payload = {
+            "name": "Rate Limited",
+            "email": "rate@example.com",
+            "subject": "Hello",
+            "message": "Testing the limiter.",
+        }
+        for _ in range(5):
+            response = self.client.post(reverse("school:contact"), payload)
+            self.assertEqual(response.status_code, 302)
+        blocked = self.client.post(reverse("school:contact"), payload)
+        self.assertEqual(blocked.status_code, 429)
+        self.assertContains(blocked, "Please Slow Down", status_code=429)
+
+    def test_contact_form_notifies_staff(self):
+        response = self.client.post(
+            reverse("school:contact"),
+            {
+                "name": "Jordan Lee",
+                "email": "jordan@example.com",
+                "subject": "Tour request",
+                "message": "Can we visit?",
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        recipients = [address for message in mail.outbox for address in message.to]
+        self.assertIn("jordan@example.com", recipients)
+        self.assertIn("admissions@bestbrains.edu", recipients)
+
+    def test_private_document_requires_staff_and_streams_file(self):
+        application = AdmissionApplication.objects.create(
+            student_first_name="Private",
+            student_last_name="Document",
+            date_of_birth=date(2014, 2, 2),
+            gender="female",
+            applying_grade="grade_6_8",
+            parent_name="Parent Example",
+            parent_email="private@example.com",
+            parent_phone="555-0000",
+            address="1 Test Way",
+            birth_certificate=SimpleUploadedFile(
+                "birth.pdf", b"%PDF-1.4 private", content_type="application/pdf"
+            ),
+        )
+        self.addCleanup(application.birth_certificate.delete, save=False)
+
+        url = reverse(
+            "school:application_document",
+            kwargs={"pk": application.pk, "field": "birth_certificate"},
+        )
+        anonymous = self.client.get(url)
+        self.assertEqual(anonymous.status_code, 302)
+
+        staff = get_user_model().objects.create_user(
+            username="staff", password="pw", is_staff=True
+        )
+        self.client.force_login(staff)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        content = b"".join(response.streaming_content)
+        self.assertIn(b"%PDF-1.4 private", content)
+        self.assertIn("attachment", response["Content-Disposition"])
+
+    def test_application_document_rejects_unknown_field(self):
+        application = AdmissionApplication.objects.create(
+            student_first_name="Field",
+            student_last_name="Check",
+            date_of_birth=date(2014, 2, 2),
+            gender="male",
+            applying_grade="grade_1_5",
+            parent_name="Parent",
+            parent_email="field@example.com",
+            parent_phone="555-0001",
+            address="2 Test Way",
+        )
+        staff = get_user_model().objects.create_user(
+            username="staff2", password="pw", is_staff=True
+        )
+        self.client.force_login(staff)
+        response = self.client.get(
+            reverse(
+                "school:application_document",
+                kwargs={"pk": application.pk, "field": "notes"},
+            )
+        )
+        self.assertEqual(response.status_code, 404)
+
+    # ------------------------------------------------------------------
+    # Validation, SEO, and new pages
+    # ------------------------------------------------------------------
+
+    def test_future_date_of_birth_is_rejected(self):
+        response = self.client.post(
+            reverse("school:admissions"),
+            {
+                "student_first_name": "Future",
+                "student_last_name": "Child",
+                "date_of_birth": (timezone.localdate() + timedelta(days=30)).isoformat(),
+                "gender": "other",
+                "applying_grade": "kindergarten",
+                "parent_name": "Parent",
+                "parent_email": "future@example.com",
+                "parent_phone": "555-0002",
+                "address": "3 Test Way",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Date of birth cannot be in the future")
+        self.assertEqual(AdmissionApplication.objects.count(), 0)
+
+    def test_program_and_staff_detail_pages(self):
+        from .models import AcademicProgram, StaffMember
+
+        program = AcademicProgram.objects.first()
+        response = self.client.get(program.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, escape(program.title))
+
+        member = StaffMember.objects.first()
+        response = self.client.get(member.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, escape(member.name))
+
+    def test_filtered_gallery_is_noindex(self):
+        response = self.client.get(reverse("school:gallery"), {"category": "academics"})
+        self.assertContains(response, 'content="noindex, follow"')
+
+    def test_health_endpoint(self):
+        response = self.client.get(reverse("school:healthz"))
+        self.assertEqual(response.status_code, 200)
+        self.assertJSONEqual(response.content, {"status": "ok"})
+
+    def test_brand_colour_contrast_validation(self):
+        settings_obj = SiteSettings.load()
+        settings_obj.primary_color = "#FFFF00"
+        with self.assertRaises(ValidationError):
+            settings_obj.full_clean()
+
+    def test_ics_escapes_special_characters_and_uses_utc(self):
+        event = Event.objects.create(
+            title="Science, Arts; Fair",
+            category="academic",
+            summary="Hands-on, all day; open to families.",
+            description="Details",
+            event_date=timezone.localdate() + timedelta(days=3),
+        )
+        response = self.client.get(
+            reverse("school:event_ics", kwargs={"slug": event.slug})
+        )
+        body = response.content.decode()
+        self.assertIn("SUMMARY:Science\\, Arts\\; Fair", body)
+        self.assertIn("DTSTART:", body)
+        self.assertTrue(body.rstrip().endswith("END:VCALENDAR"))
+
+    def test_admin_dashboard_shows_school_overview(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username="admin", password="pw", email="admin@example.com"
+        )
+        self.client.force_login(admin_user)
+        response = self.client.get(reverse("admin:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "New applications")
+        self.assertContains(response, "Unread inquiries")
+
+
+class PaymentTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_school_data")
+
+    def setUp(self):
+        cache.clear()
+
+    def _application(self):
+        return AdmissionApplication.objects.create(
+            student_first_name="Paying",
+            student_last_name="Family",
+            date_of_birth=date(2013, 6, 1),
+            gender="female",
+            applying_grade="grade_6_8",
+            parent_name="Guardian",
+            parent_email="pay@example.com",
+            parent_phone="555-0100",
+            address="9 Money Road",
+        )
+
+    def _login_application(self, application):
+        session = self.client.session
+        session["application_reference"] = application.reference_code
+        session.save()
+
+    @staticmethod
+    def _response(body):
+        class MockResponse(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        return MockResponse(json.dumps(body).encode("utf-8"))
+
+    @override_settings(
+        PAYMENT_PROVIDER="paystack",
+        PAYSTACK_SECRET_KEY="sk_test_paystack",
+        APPLICATION_FEE_AMOUNT="25.00",
+        APPLICATION_FEE_CURRENCY="USD",
+    )
+    def test_paystack_checkout_then_verified_callback(self):
+        application = self._application()
+        self._login_application(application)
+
+        init_body = {
+            "status": True,
+            "data": {
+                "authorization_url": "https://checkout.paystack.com/abc123",
+                "reference": "pay-ref-1",
+            },
+        }
+        with patch(
+            "school.services.payments.urllib.request.urlopen",
+            return_value=self._response(init_body),
+        ):
+            response = self.client.post(reverse("school:payment_start"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "https://checkout.paystack.com/abc123")
+        payment = ApplicationPayment.objects.get(application=application)
+        self.assertEqual(payment.status, "pending")
+        self.assertEqual(payment.amount, Decimal("25.00"))
+
+        verify_body = {
+            "status": True,
+            "data": {"status": "success", "reference": "pay-ref-1"},
+        }
+        with patch(
+            "school.services.payments.urllib.request.urlopen",
+            return_value=self._response(verify_body),
+        ):
+            callback = self.client.get(
+                reverse("school:payment_callback"),
+                {"reference": payment.reference},
+            )
+        self.assertEqual(callback.status_code, 302)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, "paid")
+        self.assertIsNotNone(payment.paid_at)
+
+    @override_settings(APPLICATION_FEE_AMOUNT="0", PAYMENT_PROVIDER="")
+    def test_submitted_page_hides_payment_when_disabled(self):
+        application = self._application()
+        self._login_application(application)
+        response = self.client.get(reverse("school:admission_submitted"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, application.reference_code)
+        self.assertNotContains(response, "Application fee</h3>")
+

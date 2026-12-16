@@ -1,14 +1,23 @@
+import logging
+import mimetypes
 from datetime import datetime, time, timedelta
+from datetime import timezone as dt_timezone
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.mail import send_mail
+from django.contrib.admin.views.decorators import staff_member_required
+from django.core.cache import cache
 from django.core.paginator import Paginator
+from django.db import connection
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
+from django_ratelimit.decorators import ratelimit
 
 from .forms import AdmissionApplicationForm, ApplicationStatusForm, ContactForm
 from .models import (
@@ -21,6 +30,7 @@ from .models import (
     AdmissionRequirement,
     AdmissionStep,
     Announcement,
+    ApplicationPayment,
     CampusFacility,
     ClubActivity,
     ContactPageContent,
@@ -35,11 +45,19 @@ from .models import (
     PageHeader,
     PartnerLogo,
     SchoolStat,
-    SiteSettings,
     StaffMember,
     Testimonial,
-    TuitionFee,
 )
+from .services import notifications, payments
+from .signals import HOME_CACHE_KEY
+
+logger = logging.getLogger("school.views")
+
+ALLOWED_DOCUMENT_FIELDS = {
+    "birth_certificate",
+    "academic_transcript",
+    "immunization_record",
+}
 
 
 def _get_page_header(page_slug, default_title, default_eyebrow="", default_subtitle=""):
@@ -55,41 +73,11 @@ def _get_page_header(page_slug, default_title, default_eyebrow="", default_subti
     }
 
 
-def _send_notification(subject, body, recipient_list):
-    send_mail(
-        subject=subject,
-        message=body,
-        from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "noreply@bestbrains.edu"),
-        recipient_list=recipient_list,
-        fail_silently=True,
-    )
-
-
-def home(request):
-    if request.method == "POST" and "newsletter_email" in request.POST:
-        if request.POST.get("website", "").strip():
-            messages.error(request, "Spam submission detected.")
-            return redirect("school:home")
-        email = request.POST.get("newsletter_email", "").strip()
-        if email:
-            _, created = NewsletterSubscriber.objects.get_or_create(email=email)
-            if created:
-                site = SiteSettings.load()
-                _send_notification(
-                    f"Subscribed to {site.school_name} Newsletter",
-                    f"Thank you for subscribing to updates from {site.school_name}.",
-                    [email],
-                )
-                messages.success(
-                    request, "Thank you for subscribing to our school newsletter!"
-                )
-            else:
-                messages.success(
-                    request, "You are already subscribed to our school newsletter."
-                )
-        else:
-            messages.error(request, "Please enter a valid email address.")
-        return redirect("school:home")
+def _home_context():
+    """Build (or reuse) the cacheable portion of the home page context."""
+    cached = cache.get(HOME_CACHE_KEY)
+    if cached is not None:
+        return cached
 
     now = timezone.now()
     today = timezone.localdate()
@@ -97,27 +85,77 @@ def home(request):
     context = {
         "home_content": HomePageContent.load(),
         "about_content": AboutPageContent.load(),
-        "hero_slides": HeroSlide.objects.filter(is_active=True),
-        "stats": SchoolStat.objects.filter(is_active=True)[:4],
-        "programs": AcademicProgram.objects.filter(is_active=True)[:6],
-        "core_values": CoreValue.objects.filter(is_active=True)[:4],
-        "facilities": CampusFacility.objects.filter(is_active=True)[:4],
-        "clubs": ClubActivity.objects.filter(is_active=True)[:4],
-        "daily_schedule": DailyScheduleItem.objects.filter(is_active=True)[:6],
-        "partners": PartnerLogo.objects.filter(is_active=True)[:6],
-        "featured_staff": StaffMember.objects.filter(is_active=True)[:4],
-        "admission_steps": AdmissionStep.objects.all()[:4],
-        "achievements": Achievement.objects.filter(is_active=True)[:3],
-        "home_faqs": AdmissionFAQ.objects.filter(is_active=True)[:5],
-        "upcoming_events": Event.objects.filter(
-            is_published=True, event_date__gte=today
-        )[:3],
-        "recent_announcements": Announcement.objects.filter(is_published=True)
-        .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))[:4],
-        "featured_gallery": GalleryItem.objects.filter(is_active=True)[:6],
-        "testimonials": Testimonial.objects.filter(is_active=True)[:6],
-        "active_page": "home",
+        "hero_slides": list(HeroSlide.objects.filter(is_active=True)),
+        "stats": list(SchoolStat.objects.filter(is_active=True)[:4]),
+        "programs": list(AcademicProgram.objects.filter(is_active=True)[:6]),
+        "core_values": list(CoreValue.objects.filter(is_active=True)[:4]),
+        "facilities": list(CampusFacility.objects.filter(is_active=True)[:4]),
+        "clubs": list(ClubActivity.objects.filter(is_active=True)[:4]),
+        "daily_schedule": list(
+            DailyScheduleItem.objects.filter(is_active=True)[:6]
+        ),
+        "partners": list(PartnerLogo.objects.filter(is_active=True)[:6]),
+        "featured_staff": list(StaffMember.objects.filter(is_active=True)[:4]),
+        "admission_steps": list(AdmissionStep.objects.all()[:4]),
+        "achievements": list(Achievement.objects.filter(is_active=True)[:3]),
+        "home_faqs": list(AdmissionFAQ.objects.filter(is_active=True)[:5]),
+        "upcoming_events": list(
+            Event.objects.filter(is_published=True, event_date__gte=today)[:3]
+        ),
+        "recent_announcements": list(
+            Announcement.objects.filter(is_published=True)
+            .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))[:4]
+        ),
+        "featured_gallery": list(
+            GalleryItem.objects.filter(is_active=True).select_related("category")[:6]
+        ),
+        "testimonials": list(Testimonial.objects.filter(is_active=True)[:6]),
     }
+    cache.set(HOME_CACHE_KEY, context, 300)
+    return context
+
+
+@ratelimit(key="ip", rate="10/h", method="POST", block=True)
+def home(request):
+    if request.method == "POST" and "newsletter_email" in request.POST:
+        if request.POST.get("website", "").strip():
+            messages.error(request, "Spam submission detected.")
+            return redirect("school:home")
+        email = request.POST.get("newsletter_email", "").strip()
+        if not email:
+            messages.error(request, "Please enter a valid email address.")
+            return redirect("school:home")
+
+        subscriber, created = NewsletterSubscriber.objects.get_or_create(email=email)
+        if subscriber.is_confirmed and subscriber.is_active:
+            messages.success(
+                request, "You are already subscribed to our school newsletter."
+            )
+            return redirect("school:home")
+
+        confirm_url = request.build_absolute_uri(
+            reverse(
+                "school:newsletter_confirm",
+                kwargs={"token": subscriber.confirmation_token},
+            )
+        )
+        unsubscribe_url = request.build_absolute_uri(
+            reverse(
+                "school:newsletter_unsubscribe",
+                kwargs={"token": subscriber.unsubscribe_token},
+            )
+        )
+        notifications.send_newsletter_confirmation(
+            subscriber, confirm_url, unsubscribe_url
+        )
+        messages.success(
+            request,
+            "Almost there! Check your inbox and click the confirmation link to "
+            "start receiving school news.",
+        )
+        return redirect("school:home")
+
+    context = {"active_page": "home", **_home_context()}
     return render(request, "school/home.html", context)
 
 
@@ -166,6 +204,11 @@ def gallery(request):
         "gallery_items": page_obj,
         "page_obj": page_obj,
         "active_page": "gallery",
+        "robots_meta": (
+            "noindex, follow"
+            if selected_category or page_obj.number > 1
+            else "index, follow"
+        ),
     }
     return render(request, "school/gallery.html", context)
 
@@ -190,6 +233,12 @@ def event_list(request):
     paginator = Paginator(events, 9)
     page_obj = paginator.get_page(request.GET.get("page"))
 
+    filtered = (
+        selected_category
+        or page_obj.number > 1
+        or timeframe not in ("upcoming",)
+        or "timeframe" in request.GET
+    )
     context = {
         "page_header": _get_page_header(
             "events",
@@ -203,6 +252,7 @@ def event_list(request):
         "timeframe": timeframe,
         "category_choices": Event.CATEGORY_CHOICES,
         "active_page": "events",
+        "robots_meta": "noindex, follow" if filtered else "index, follow",
     }
     return render(request, "school/events.html", context)
 
@@ -233,18 +283,31 @@ def event_ics(request, slug):
         else start_dt + timedelta(hours=1)
     )
 
+    def escape(value):
+        return (
+            str(value)
+            .replace("\\", "\\\\")
+            .replace(";", "\\;")
+            .replace(",", "\\,")
+            .replace("\n", "\\n")
+            .replace("\r", "")
+        )
+
+    dereference = timezone.now().astimezone(dt_timezone.utc)
     ics_lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//Best Brains School//Events//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
         "BEGIN:VEVENT",
-        f"UID:event-{event.pk}@bestbrains.edu",
-        f"DTSTAMP:{timezone.now().strftime('%Y%m%dT%H%M%SZ')}",
-        f"DTSTART:{start_dt.strftime('%Y%m%dT%H%M%S')}",
-        f"DTEND:{end_dt.strftime('%Y%m%dT%H%M%S')}",
-        f"SUMMARY:{event.title}",
-        f"LOCATION:{event.location}",
-        f"DESCRIPTION:{event.summary}",
+        f"UID:event-{event.pk}@{request.get_host()}",
+        f"DTSTAMP:{dereference.strftime('%Y%m%dT%H%M%SZ')}",
+        f"DTSTART:{timezone.make_aware(start_dt).astimezone(dt_timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
+        f"DTEND:{timezone.make_aware(end_dt).astimezone(dt_timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
+        f"SUMMARY:{escape(event.title)}",
+        f"LOCATION:{escape(event.location)}",
+        f"DESCRIPTION:{escape(event.summary)}",
         "END:VEVENT",
         "END:VCALENDAR",
     ]
@@ -287,6 +350,11 @@ def announcement_list(request):
         "search_query": query,
         "priority_choices": Announcement.PRIORITY_CHOICES,
         "active_page": "announcements",
+        "robots_meta": (
+            "noindex, follow"
+            if priority or query or page_obj.number > 1
+            else "index, follow"
+        ),
     }
     return render(request, "school/announcements.html", context)
 
@@ -305,6 +373,7 @@ def announcement_detail(request, slug):
     return render(request, "school/announcement_detail.html", context)
 
 
+@ratelimit(key="ip", rate="5/h", method="POST", block=True)
 def admissions(request):
     admission_content = AdmissionPageContent.load()
 
@@ -312,25 +381,15 @@ def admissions(request):
         form = AdmissionApplicationForm(request.POST, request.FILES)
         if form.is_valid():
             application = form.save()
-            site = SiteSettings.load()
-            _send_notification(
-                f"Application Received ({application.reference_code}) - {site.school_name}",
-                (
-                    f"Dear {application.parent_name},\n\n"
-                    f"Thank you for applying to {site.school_name} for "
-                    f"{application.student_first_name} {application.student_last_name}.\n"
-                    f"Your Reference Code is: {application.reference_code}\n"
-                    "You can track your application status anytime on our Admissions Status page."
-                ),
-                [application.parent_email],
-            )
+            request.session["application_reference"] = application.reference_code
+            notifications.send_application_received(application)
             messages.success(
                 request,
                 f"Thank you! Application {application.reference_code} for "
                 f"{application.student_first_name} {application.student_last_name} "
                 "has been submitted successfully.",
             )
-            return redirect("school:admissions")
+            return redirect("school:admission_submitted")
         messages.error(request, "Please correct the highlighted fields below.")
     else:
         form = AdmissionApplicationForm()
@@ -348,10 +407,97 @@ def admissions(request):
         "faqs": AdmissionFAQ.objects.filter(is_active=True),
         "form": form,
         "active_page": "admissions",
+        "payments_enabled": payments.payments_enabled(),
+        "application_fee": payments.application_fee(),
+        "fee_currency": getattr(settings, "APPLICATION_FEE_CURRENCY", "USD"),
     }
     return render(request, "school/admissions.html", context)
 
 
+def _current_application(request):
+    reference = request.session.get("application_reference")
+    if not reference:
+        return None
+    return AdmissionApplication.objects.filter(reference_code=reference).first()
+
+
+@never_cache
+def admission_submitted(request):
+    application = _current_application(request)
+    if application is None:
+        return redirect("school:admissions")
+
+    payment = ApplicationPayment.objects.filter(application=application).first()
+    context = {
+        "application": application,
+        "payment": payment,
+        "payments_enabled": payments.payments_enabled(),
+        "application_fee": payments.application_fee(),
+        "fee_currency": getattr(settings, "APPLICATION_FEE_CURRENCY", "USD"),
+        "active_page": "admissions",
+    }
+    return render(request, "school/admission_submitted.html", context)
+
+
+@never_cache
+@require_POST
+@ratelimit(key="ip", rate="10/h", method="POST", block=True)
+def payment_start(request):
+    application = _current_application(request)
+    if application is None or not payments.payments_enabled():
+        messages.error(request, "Online payment is not available for this application.")
+        return redirect("school:admissions")
+
+    callback_url = request.build_absolute_uri(reverse("school:payment_callback"))
+    try:
+        payment = payments.start_payment(application, callback_url)
+    except Exception:
+        logger.exception("Could not start payment for %s", application.reference_code)
+        messages.error(
+            request,
+            "We could not start the payment right now. Please try again or "
+            "contact the school office.",
+        )
+        return redirect("school:admission_submitted")
+
+    if payment.status == "paid":
+        messages.success(request, "This application fee has already been paid.")
+        return redirect("school:admission_submitted")
+    if payment.checkout_url:
+        return redirect(payment.checkout_url)
+
+    messages.error(request, "The payment provider did not return a checkout page.")
+    return redirect("school:admission_submitted")
+
+
+@never_cache
+def payment_callback(request):
+    reference = request.GET.get("reference") or request.GET.get("session_id") or ""
+    payment = ApplicationPayment.objects.filter(reference=reference).first()
+    if payment is None and reference:
+        payment = ApplicationPayment.objects.filter(
+            provider_reference=reference
+        ).first()
+
+    if payment is None:
+        messages.error(request, "We could not find that payment.")
+        return redirect("school:admission_submitted")
+
+    request.session["application_reference"] = payment.application.reference_code
+    if payments.verify_payment(payment):
+        messages.success(
+            request, "Payment received. Your application fee is fully paid."
+        )
+    else:
+        messages.error(
+            request,
+            "We could not confirm the payment yet. If you were charged, please "
+            "contact the school office with your reference code.",
+        )
+    return redirect("school:admission_submitted")
+
+
+@ratelimit(key="ip", rate="20/h", method="POST", block=True)
 def admission_status(request):
     """Allows families to check their application status using reference code and email."""
     application = None
@@ -386,19 +532,15 @@ def admission_status(request):
     )
 
 
+@ratelimit(key="ip", rate="5/h", method="POST", block=True)
 def contact(request):
     contact_content = ContactPageContent.load()
 
     if request.method == "POST":
         form = ContactForm(request.POST)
         if form.is_valid():
-            msg = form.save()
-            site = SiteSettings.load()
-            _send_notification(
-                f"We received your message - {site.school_name}",
-                f"Hi {msg.name},\n\nThank you for contacting {site.school_name}. Our office will reply shortly.",
-                [msg.email],
-            )
+            message = form.save()
+            notifications.send_contact_acknowledgement(message)
             messages.success(
                 request,
                 "Your message has been received. Our school office will get back to you shortly.",
@@ -422,12 +564,155 @@ def contact(request):
     return render(request, "school/contact.html", context)
 
 
+def program_detail(request, slug):
+    program = get_object_or_404(AcademicProgram, slug=slug, is_active=True)
+    other_programs = (
+        AcademicProgram.objects.filter(is_active=True)
+        .exclude(pk=program.pk)
+        .order_by("order", "id")[:3]
+    )
+    return render(
+        request,
+        "school/program_detail.html",
+        {
+            "program": program,
+            "other_programs": other_programs,
+            "active_page": "about",
+            "page_header": {
+                "eyebrow": "Academic Pathway",
+                "title": program.title,
+                "subtitle": program.grade_range,
+                "banner_image": None,
+                "meta_description": program.description[:250],
+            },
+        },
+    )
+
+
+def staff_detail(request, slug):
+    member = get_object_or_404(StaffMember, slug=slug, is_active=True)
+    colleagues = (
+        StaffMember.objects.filter(is_active=True)
+        .exclude(pk=member.pk)
+        .order_by("-is_leadership", "order", "name")[:4]
+    )
+    return render(
+        request,
+        "school/staff_detail.html",
+        {
+            "member": member,
+            "colleagues": colleagues,
+            "active_page": "about",
+            "page_header": {
+                "eyebrow": member.department or "Our Educators",
+                "title": member.name,
+                "subtitle": member.role,
+                "banner_image": None,
+                "meta_description": (member.bio or member.role)[:250],
+            },
+        },
+    )
+
+
+def newsletter_confirm(request, token):
+    subscriber = get_object_or_404(NewsletterSubscriber, confirmation_token=token)
+    subscriber.confirm()
+    return render(
+        request,
+        "school/newsletter_result.html",
+        {
+            "title": "Subscription confirmed",
+            "message": (
+                "Thank you for confirming. You will now receive news and updates "
+                "from our school."
+            ),
+            "active_page": "home",
+        },
+    )
+
+
+def newsletter_unsubscribe(request, token):
+    subscriber = get_object_or_404(NewsletterSubscriber, unsubscribe_token=token)
+    if request.method == "POST":
+        subscriber.unsubscribe()
+        return render(
+            request,
+            "school/newsletter_result.html",
+            {
+                "title": "You have been unsubscribed",
+                "message": (
+                    "You will no longer receive our newsletter. You can resubscribe "
+                    "at any time from the home page."
+                ),
+                "active_page": "home",
+            },
+        )
+    return render(
+        request,
+        "school/newsletter_result.html",
+        {
+            "title": "Unsubscribe from our newsletter",
+            "message": "Press the button below to stop receiving our newsletter.",
+            "show_unsubscribe_form": True,
+            "unsubscribe_token": token,
+            "active_page": "home",
+        },
+    )
+
+
+@staff_member_required
+def application_document(request, pk, field):
+    """Stream a private admission document to authenticated staff only."""
+    if field not in ALLOWED_DOCUMENT_FIELDS:
+        raise Http404("Unknown document.")
+    application = get_object_or_404(AdmissionApplication, pk=pk)
+    document = getattr(application, field)
+    if not document:
+        raise Http404("Document not uploaded.")
+
+    try:
+        document.open("rb")
+    except FileNotFoundError as exc:
+        raise Http404("Document file is missing.") from exc
+
+    filename = Path(document.name).name
+    content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    logger.info(
+        "Private document accessed: %s %s by %s",
+        application.reference_code,
+        field,
+        request.user.get_username(),
+    )
+    return FileResponse(
+        document,
+        as_attachment=True,
+        filename=filename,
+        content_type=content_type,
+    )
+
+
+def healthz(request):
+    """Lightweight health check for load balancers and container runtimes."""
+    try:
+        connection.ensure_connection()
+    except Exception:
+        logger.exception("Health check failed: database unavailable")
+        return JsonResponse({"status": "error"}, status=503)
+    return JsonResponse({"status": "ok"})
+
+
+def ratelimited(request, exception):
+    return render(request, "429.html", status=429)
+
+
 def robots_txt(request):
     sitemap_url = request.build_absolute_uri(reverse("sitemap"))
     lines = [
         "User-agent: *",
         "Allow: /",
         "Disallow: /admin/",
+        "Disallow: /admissions/submitted/",
+        "Disallow: /newsletter/",
         f"Sitemap: {sitemap_url}",
     ]
     return HttpResponse("\n".join(lines), content_type="text/plain")

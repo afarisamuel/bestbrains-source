@@ -1,0 +1,85 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static admin_filters admin_stats %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static "admin/css/dashboard.css" %}">{% endblock %}
+
+{% block coltype %}colMS{% endblock %}
+
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+
+{% block nav-breadcrumbs %}{% endblock %}
+
+{% block nav-sidebar %}{% endblock %}
+
+{% block content %}
+{% admin_stats as stats %}
+<div class="module" style="margin-bottom: 20px;">
+  <h2>School overview</h2>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; padding: 12px;">
+    <a href="{% url 'admin:school_admissionapplication_changelist' %}" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
+      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.applications_new }}</span>
+      <span style="color:var(--body-quiet-color,#666);">New applications</span>
+    </a>
+    <a href="{% url 'admin:school_admissionapplication_changelist' %}?status__exact=review" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
+      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.applications_review }}</span>
+      <span style="color:var(--body-quiet-color,#666);">In review / interview</span>
+    </a>
+    <a href="{% url 'admin:school_admissionapplication_changelist' %}?status__exact=accepted" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
+      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.applications_accepted }}</span>
+      <span style="color:var(--body-quiet-color,#666);">Accepted</span>
+    </a>
+    <a href="{% url 'admin:school_contactmessage_changelist' %}?is_read__exact=0" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
+      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.messages_unread }}</span>
+      <span style="color:var(--body-quiet-color,#666);">Unread inquiries</span>
+    </a>
+    <a href="{% url 'admin:school_newslettersubscriber_changelist' %}" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
+      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.subscribers_confirmed }}</span>
+      <span style="color:var(--body-quiet-color,#666);">Confirmed subscribers</span>
+    </a>
+    <a href="{% url 'admin:school_event_changelist' %}" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
+      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.events_upcoming }}</span>
+      <span style="color:var(--body-quiet-color,#666);">Upcoming events</span>
+    </a>
+    <a href="{% url 'admin:school_admissionapplication_changelist' %}" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
+      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.applications_total }}</span>
+      <span style="color:var(--body-quiet-color,#666);">Applications all time</span>
+    </a>
+  </div>
+</div>
+<div id="content-main" class="app-list">
+  {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+</div>
+{% endblock %}
+
+{% block sidebar %}
+<div id="content-related">
+    <div class="module" id="recent-actions-module">
+        <h2>{% translate 'Recent actions' %}</h2>
+        <h3>{% translate 'My actions' %}</h3>
+            {% load log %}
+            {% get_admin_log 10 as admin_log for_user user %}
+            {% if not admin_log %}
+            <p>{% translate 'None available' %}</p>
+            {% else %}
+            <ul class="actionlist">
+            {% for entry in admin_log %}
+            <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
+                <span class="visually-hidden">{% if entry.is_addition %}{% translate 'Added:' %}{% elif entry.is_change %}{% translate 'Changed:' %}{% elif entry.is_deletion %}{% translate 'Deleted:' %}{% endif %}</span>
+                {% if entry.is_deletion or not entry.get_admin_url %}
+                    {{ entry.object_repr|to_object_display_value }}
+                {% else %}
+                    <a href="{{ entry.get_admin_url }}">{{ entry.object_repr|to_object_display_value }}</a>
+                {% endif %}
+                <br>
+                {% if entry.content_type %}
+                    <span class="mini quiet">{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}</span>
+                {% else %}
+                    <span class="mini quiet">{% translate 'Unknown content' %}</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+            </ul>
+            {% endif %}
+    </div>
+</div>
+{% endblock %}
