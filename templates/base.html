@@ -49,7 +49,10 @@
 
   {% if site_settings.favicon %}
     <link href="{{ site_settings.favicon.url }}" rel="icon">
+  {% else %}
+    <link href="{% static 'img/favicon.png' %}" rel="icon" type="image/png">
   {% endif %}
+  <link href="{% static 'img/apple-touch-icon.png' %}" rel="apple-touch-icon">
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -85,9 +88,9 @@
     <div class="container">
       <a class="navbar-brand" href="{% url 'school:home' %}">
         {% if site_settings.logo %}
-          <img src="{{ site_settings.logo.url }}" alt="{{ site_settings.school_name }}" style="height: 42px; width: 42px; object-fit: contain; border-radius: 10px;">
+          <img src="{{ site_settings.logo.url }}" alt="" style="height: 42px; width: 42px; object-fit: contain; border-radius: 50%;">
         {% else %}
-          <span class="brand-mark"><i class="fa-solid fa-graduation-cap"></i></span>
+          <img src="{% static 'img/logo.png' %}" alt="" style="height: 42px; width: 42px; object-fit: contain; border-radius: 50%;">
         {% endif %}
         {{ site_settings.short_name|default:site_settings.school_name }}
       </a>
@@ -142,9 +145,9 @@
         <div class="col-lg-4">
           <a class="navbar-brand text-white mb-3 d-flex align-items-center gap-3" href="{% url 'school:home' %}" style="white-space: normal; line-height: 1.25;">
             {% if site_settings.logo %}
-              <img src="{{ site_settings.logo.url }}" alt="{{ site_settings.school_name }}" style="height: 44px; width: 44px; object-fit: contain; border-radius: 10px; flex-shrink: 0;">
+              <img src="{{ site_settings.logo.url }}" alt="" style="height: 44px; width: 44px; object-fit: contain; border-radius: 50%; flex-shrink: 0;">
             {% else %}
-              <span class="brand-mark flex-shrink-0"><i class="fa-solid fa-graduation-cap"></i></span>
+              <img src="{% static 'img/logo.png' %}" alt="" style="height: 44px; width: 44px; object-fit: contain; border-radius: 50%; flex-shrink: 0;">
             {% endif %}
             <span style="font-size: 1.25rem;">{{ site_settings.school_name }}</span>
           </a>

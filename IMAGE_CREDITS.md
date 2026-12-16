@@ -18,5 +18,8 @@ attribution; the photographers are credited here as a courtesy.
 | `testimonial-2.jpg` | [Smiling African man](https://www.pexels.com/photo/18587652/) | Isaac Naph |
 | `testimonial-3.jpg` | [Confident African woman smiling](https://www.pexels.com/photo/36551042/) | Ramy Photographer |
 
+The school crest (`logo.png`, plus `favicon.png` and `apple-touch-icon.png`
+derived from it) was supplied by the school.
+
 If the school replaces these with photos of its own pupils and staff, update or
 delete this file.

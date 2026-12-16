@@ -60,6 +60,11 @@ class SchoolWebsiteTests(TestCase):
         self.assertContains(response, "Horizon Scholars Academy")
         self.assertContains(response, "Enroll Fall 2027")
 
+    def test_default_logo_and_favicon_are_served(self):
+        response = self.client.get(reverse("school:home"))
+        self.assertContains(response, "img/logo.png")
+        self.assertContains(response, "img/favicon.png")
+
     def test_event_and_announcement_detail_pages(self):
         event = Event.objects.first()
         response = self.client.get(event.get_absolute_url())
