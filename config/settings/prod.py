@@ -28,11 +28,6 @@ if not _allowed_hosts or _allowed_hosts == ["localhost", "127.0.0.1"]:
         "DJANGO_ALLOWED_HOSTS must list the public hostnames in production."
     )
 
-if not env("DB_NAME"):  # noqa: F405
-    raise ImproperlyConfigured(
-        "DB_NAME (PostgreSQL) must be configured in production; SQLite is not supported."
-    )
-
 if MAILERS["default"]["BACKEND"].endswith("console.EmailBackend"):  # noqa: F405
     raise ImproperlyConfigured(
         "Configure a production EMAIL_BACKEND (e.g. smtp) in production."
