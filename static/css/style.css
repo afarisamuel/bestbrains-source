@@ -611,6 +611,19 @@ a:active {
     text-decoration: none;
 }
 
+/*** SEO breadcrumbs (on dark hero banners) ***/
+.seo-breadcrumbs .breadcrumb-item a {
+    color: rgba(255, 255, 255, .75);
+}
+
+.seo-breadcrumbs .breadcrumb-item a:hover {
+    color: var(--white);
+}
+
+.seo-breadcrumbs .breadcrumb-item + .breadcrumb-item::before {
+    color: rgba(255, 255, 255, .6);
+}
+
 .nav-link.active::after {
     transform: scaleX(1);
 }

@@ -2,15 +2,22 @@
 {% load static %}
 
 {% block title %}{{ event.title }} | Events | {{ site_settings.school_name }}{% endblock %}
-{% block meta_description %}{{ event.summary }}{% endblock %}
+{% block meta_description %}{{ event.summary|striptags|truncatechars:160 }}{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block og_title %}{{ event.title }} | {{ site_settings.school_name }}{% endblock %}
-{% block og_description %}{{ event.summary }}{% endblock %}
+{% block og_description %}{{ event.summary|striptags|truncatechars:160 }}{% endblock %}
 {% block twitter_title %}{{ event.title }}{% endblock %}
-{% block twitter_description %}{{ event.summary }}{% endblock %}
+{% block twitter_description %}{{ event.summary|striptags|truncatechars:160 }}{% endblock %}
 {% block og_image %}
   {% if event.image %}
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ event.image.url }}">
+    <meta property="og:image" content="{{ site_origin }}{{ event.image.url }}">
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock %}
+{% block twitter_image %}
+  {% if event.image %}
+    <meta name="twitter:image" content="{{ site_origin }}{{ event.image.url }}">
   {% else %}
     {{ block.super }}
   {% endif %}
@@ -21,7 +28,11 @@
     "@context": "https://schema.org",
     "@type": "Event",
     "name": "{{ event.title|escapejs }}",
-    "startDate": "{{ event.event_date|date:'Y-m-d' }}{% if event.start_time %}T{{ event.start_time|time:'H:i:s' }}{% endif %}",
+    "startDate": "{{ event_start_iso }}",
+    "endDate": "{{ event_end_iso }}",
+    "eventStatus": "https://schema.org/EventScheduled",
+    "url": "{{ canonical_url }}",
+    {% if event.image %}"image": "{{ site_origin }}{{ event.image.url }}",{% endif %}
     "location": {
       "@type": "Place",
       "name": "{{ event.location|escapejs }}"
@@ -29,19 +40,10 @@
     "description": "{{ event.summary|escapejs }}",
     "organizer": {
       "@type": "School",
-      "name": "{{ site_settings.school_name|escapejs }}"
+      "@id": "{{ site_origin }}/#school",
+      "name": "{{ site_settings.school_name|escapejs }}",
+      "url": "{{ site_origin }}/"
     }
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ request.scheme }}://{{ request.get_host }}/"},
-      {"@type": "ListItem", "position": 2, "name": "Events", "item": "{{ request.scheme }}://{{ request.get_host }}/events/"},
-      {"@type": "ListItem", "position": 3, "name": "{{ event.title|escapejs }}"}
-    ]
   }
   </script>
 {% endblock %}
@@ -62,6 +64,7 @@
             {% if event.start_time %} • {{ event.start_time|time:"g:i A" }}{% if event.end_time %} – {{ event.end_time|time:"g:i A" }}{% endif %}{% endif %}
             • {{ event.location }}
           </p>
+          <div class="mt-4 text-start">{% include "includes/breadcrumbs.html" %}</div>
         </div>
       </div>
     </div>
@@ -73,7 +76,7 @@
         <div class="col-lg-8">
           <div class="bg-light border rounded overflow-hidden">
             {% if event.image %}
-              <img class="img-fluid w-100" style="max-height: 420px; object-fit: cover;" src="{{ event.image.url }}" alt="{{ event.title }}">
+              <img class="img-fluid w-100" style="max-height: 420px; object-fit: cover;" src="{{ event.image.url }}" alt="{{ event.title }}" loading="lazy" decoding="async">
             {% endif %}
             <div class="p-4 p-md-5">
               <h2 class="mb-3">Event Overview</h2>

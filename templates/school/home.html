@@ -2,6 +2,38 @@
 {% load static images %}
 
 {% block title %}{{ site_settings.school_name }} | {{ site_settings.tagline }}{% endblock %}
+{% block extra_head %}
+  {% if hero_slides %}
+    {% for slide in hero_slides|slice:":1" %}
+      {% if slide.background_image %}
+        <link rel="preload" as="image" href="{{ slide.background_image.url }}" fetchpriority="high">
+      {% elif slide.image %}
+        <link rel="preload" as="image" href="{{ slide.image.url }}" fetchpriority="high">
+      {% elif site_settings.default_banner_image %}
+        <link rel="preload" as="image" href="{{ site_settings.default_banner_image.url }}" fetchpriority="high">
+      {% else %}
+        <link rel="preload" as="image" href="{% static 'img/hero.jpg' %}" fetchpriority="high">
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    <link rel="preload" as="image" href="{% static 'img/hero.jpg' %}" fetchpriority="high">
+  {% endif %}
+{% endblock %}
+{% block structured_data %}
+  {% if home_faqs %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {% for faq in home_faqs %}
+      {"@type": "Question", "name": "{{ faq.question|escapejs }}", "acceptedAnswer": {"@type": "Answer", "text": "{{ faq.answer|striptags|escapejs }}"}}{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ]
+  }
+  </script>
+  {% endif %}
+{% endblock %}
 
 {% block content %}
   <!-- Hero Carousel Start -->
@@ -30,7 +62,11 @@
                         <i class="fa-solid fa-bolt"></i>
                         {% if slide.eyebrow %}{{ slide.eyebrow }}{% else %}{{ site_settings.admissions_badge_text }}{% endif %}
                       </p>
-                      <h1 class="display-1 lh-1">{{ slide.title }}</h1>
+                      {% if forloop.first %}
+                        <h1 class="display-1 lh-1">{{ slide.title }}</h1>
+                      {% else %}
+                        <h2 class="display-1 lh-1">{{ slide.title }}</h2>
+                      {% endif %}
                       <p class="mb-4">{{ slide.subtitle }}</p>
                       <div class="d-flex flex-wrap gap-3 mb-4">
                         <a href="{{ slide.cta_primary_url }}" class="btn btn-primary">
@@ -50,9 +86,15 @@
                     <div class="hero-image">
                       <div class="hero-image-wrap">
                         {% if slide.image %}
-                          <img class="img-fluid" src="{{ slide.image.url }}" alt="{{ slide.title }}">
+                          {% if forloop.first %}
+                            <img class="img-fluid" src="{{ slide.image.url }}" alt="{{ slide.title }}" fetchpriority="high" decoding="async">
+                          {% else %}
+                            <img class="img-fluid" src="{{ slide.image.url }}" alt="{{ slide.title }}" loading="lazy" decoding="async">
+                          {% endif %}
+                        {% elif forloop.first %}
+                          <img class="img-fluid" src="{% static fallback_img %}" alt="{{ slide.title }}" fetchpriority="high" decoding="async">
                         {% else %}
-                          <img class="img-fluid" src="{% static fallback_img %}" alt="{{ slide.title }}">
+                          <img class="img-fluid" src="{% static fallback_img %}" alt="{{ slide.title }}" loading="lazy" decoding="async">
                         {% endif %}
                       </div>
                       {% if stats.0 %}
@@ -103,7 +145,7 @@
           <div class="col-lg-6">
             <div class="hero-image">
               <div class="hero-image-wrap">
-                <img class="img-fluid" src="{% static 'img/hero.jpg' %}" alt="{{ site_settings.school_name }}">
+                <img class="img-fluid" src="{% static 'img/hero.jpg' %}" alt="{{ site_settings.school_name }}" fetchpriority="high" decoding="async">
               </div>
             </div>
           </div>
@@ -151,9 +193,9 @@
         <div class="col-lg-5 wow fadeInUp" data-wow-delay="0.1s">
           <div class="position-relative h-100" style="min-height: 380px;">
             {% if home_content.about_image %}
-              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{{ home_content.about_image.url }}" alt="{{ home_content.about_title }}">
+              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{{ home_content.about_image.url }}" alt="{{ home_content.about_title }}" loading="lazy" decoding="async">
             {% else %}
-              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{% static 'img/about.jpg' %}" alt="{{ home_content.about_title }}">
+              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{% static 'img/about.jpg' %}" alt="{{ home_content.about_title }}" loading="lazy" decoding="async">
             {% endif %}
           </div>
         </div>
@@ -187,9 +229,9 @@
             <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
               <div class="course-item overflow-hidden bg-white border rounded h-100 d-flex flex-column">
                 {% if program.image %}
-                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{{ program.image.url }}" alt="{{ program.title }}" loading="lazy">
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{{ program.image.url }}" alt="{{ program.title }}" loading="lazy" decoding="async">
                 {% else %}
-                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{% static 'img/courses-1.jpg' %}" alt="{{ program.title }}" loading="lazy">
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{% static 'img/courses-1.jpg' %}" alt="{{ program.title }}" loading="lazy" decoding="async">
                 {% endif %}
                 <div class="p-4 d-flex flex-column flex-grow-1">
                   <div class="d-flex justify-content-between align-items-center mb-3">
@@ -309,11 +351,11 @@
               {% if item.image %}
                 <a class="gallery-item rounded" href="{{ item.image.url }}" data-lightbox="home-gallery" data-title="{{ item.title }}">
                   {% thumbnail_url item.image 600 as thumb_url %}
-                  <img class="img-fluid w-100" src="{{ thumb_url }}" alt="{{ item.title }}" loading="lazy">
+                  <img class="img-fluid w-100" src="{{ thumb_url }}" alt="{{ item.title }}" loading="lazy" decoding="async">
                 </a>
               {% else %}
                 <a class="gallery-item rounded" href="{% url 'school:gallery' %}">
-                  <img class="img-fluid w-100" src="{% static 'img/gallery-1.jpg' %}" alt="{{ item.title }}">
+                  <img class="img-fluid w-100" src="{% static 'img/gallery-1.jpg' %}" alt="{{ item.title }}" loading="lazy" decoding="async">
                 </a>
               {% endif %}
             </div>
@@ -355,9 +397,9 @@
                       <p class="fs-4">"{{ testimonial.quote }}"</p>
                       <div class="d-flex align-items-center gap-3">
                         {% if testimonial.avatar %}
-                          <img class="img-fluid" src="{{ testimonial.avatar.url }}" alt="{{ testimonial.author_name }}">
+                          <img class="img-fluid" src="{{ testimonial.avatar.url }}" alt="{{ testimonial.author_name }}" loading="lazy" decoding="async">
                         {% else %}
-                          <img class="img-fluid" src="{% static 'img/testimonial-1.jpg' %}" alt="{{ testimonial.author_name }}">
+                          <img class="img-fluid" src="{% static 'img/testimonial-1.jpg' %}" alt="{{ testimonial.author_name }}" loading="lazy" decoding="async">
                         {% endif %}
                         <div>
                           <h5 class="mb-0">{{ testimonial.author_name }}</h5>
@@ -486,7 +528,7 @@
             <div class="col-md-6 col-lg-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
               <div class="course-item overflow-hidden bg-light border rounded h-100">
                 {% if member.photo %}
-                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{{ member.photo.url }}" alt="{{ member.name }}">
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{{ member.photo.url }}" alt="{{ member.name }}" loading="lazy" decoding="async">
                 {% else %}
                   <div class="bg-white d-flex align-items-center justify-content-center" style="height: 150px;">
                     <span class="display-4 text-primary fw-bold">{{ member.name|slice:":1" }}</span>
@@ -586,7 +628,7 @@
         <div class="row g-4 align-items-center">
           <div class="col-md-4 text-center">
             {% if about_content.principal_photo %}
-              <img src="{{ about_content.principal_photo.url }}" alt="{{ about_content.principal_name }}" class="img-fluid rounded" style="max-height: 280px; object-fit: cover;">
+              <img src="{{ about_content.principal_photo.url }}" alt="{{ about_content.principal_name }}" class="img-fluid rounded" style="max-height: 280px; object-fit: cover;" loading="lazy" decoding="async">
             {% else %}
               <div class="bg-primary text-white rounded d-flex align-items-center justify-content-center mx-auto" style="width: 190px; height: 190px; font-size: 4rem; font-weight: 800;">
                 {{ about_content.principal_name|slice:":1" }}
@@ -693,7 +735,7 @@
             <div class="col-6 col-md-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
               <div class="feature-item bg-light border rounded h-100 p-4 text-center d-flex flex-column justify-content-center align-items-center">
                 {% if partner.logo %}
-                  <img src="{{ partner.logo.url }}" alt="{{ partner.name }}" class="img-fluid mb-3" style="max-height: 56px; object-fit: contain;">
+                  <img src="{{ partner.logo.url }}" alt="{{ partner.name }}" class="img-fluid mb-3" style="max-height: 56px; object-fit: contain;" loading="lazy" decoding="async">
                 {% else %}
                   <div class="btn-square text-dark mb-3"><i class="fa-solid fa-shield-halved"></i></div>
                 {% endif %}

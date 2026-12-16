@@ -1,51 +1,65 @@
-{% load static %}
+{% load static seo %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <title>{% block title %}{{ site_settings.school_name }}{% endblock %}</title>
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <meta name="description" content="{% block meta_description %}{{ page_header.meta_description|default:site_settings.meta_description }}{% endblock %}">
+  <meta name="description" content="{% block meta_description %}{{ page_header.meta_description|default:page_header.subtitle|default:site_settings.meta_description|striptags|truncatechars:160 }}{% endblock %}">
   <meta name="robots" content="{% block robots_meta %}{{ robots_meta|default:'index, follow' }}{% endblock %}">
+  <meta name="author" content="{{ site_settings.school_name }}">
   <meta name="theme-color" content="{{ site_settings.primary_color|default:'#1B365D' }}">
-  <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+  <link rel="canonical" href="{% block canonical_url %}{{ canonical_url }}{% endblock %}">
+  {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
+  {% if bing_site_verification %}<meta name="msvalidate.01" content="{{ bing_site_verification }}">{% endif %}
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="{{ site_settings.school_name }}">
-  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  <meta property="og:url" content="{{ canonical_url }}">
   <meta property="og:title" content="{% block og_title %}{{ page_header.title|default:site_settings.school_name }}{% endblock %}">
-  <meta property="og:description" content="{% block og_description %}{{ page_header.meta_description|default:site_settings.meta_description }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ page_header.meta_description|default:page_header.subtitle|default:site_settings.meta_description|striptags|truncatechars:160 }}{% endblock %}">
   {% block og_image %}
     {% if site_settings.og_image %}
-      <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ site_settings.og_image.url }}">
+      <meta property="og:image" content="{{ site_origin }}{{ site_settings.og_image.url }}">
     {% elif site_settings.default_banner_image %}
-      <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ site_settings.default_banner_image.url }}">
+      <meta property="og:image" content="{{ site_origin }}{{ site_settings.default_banner_image.url }}">
+    {% else %}
+      <meta property="og:image" content="{{ site_origin }}{% static 'img/og-image.jpg' %}">
     {% endif %}
   {% endblock %}
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{% block twitter_title %}{{ page_header.title|default:site_settings.school_name }}{% endblock %}">
-  <meta name="twitter:description" content="{% block twitter_description %}{{ page_header.meta_description|default:site_settings.meta_description }}{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}{{ page_header.meta_description|default:page_header.subtitle|default:site_settings.meta_description|striptags|truncatechars:160 }}{% endblock %}">
+  {% block twitter_image %}
+    {% if site_settings.og_image %}
+      <meta name="twitter:image" content="{{ site_origin }}{{ site_settings.og_image.url }}">
+    {% elif site_settings.default_banner_image %}
+      <meta name="twitter:image" content="{{ site_origin }}{{ site_settings.default_banner_image.url }}">
+    {% else %}
+      <meta name="twitter:image" content="{{ site_origin }}{% static 'img/og-image.jpg' %}">
+    {% endif %}
+  {% endblock %}
 
-  <!-- Structured Data (Schema.org School) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "School",
-    "name": "{{ site_settings.school_name|escapejs }}",
-    "description": "{{ site_settings.meta_description|escapejs }}",
-    "url": "{{ request.scheme }}://{{ request.get_host }}/",
-    "telephone": "{{ site_settings.phone|escapejs }}",
-    "email": "{{ site_settings.email|escapejs }}",
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "{{ site_settings.address|escapejs }}"
-    }
-  }
-  </script>
+  <!-- Structured Data (Schema.org) -->
+  <script type="application/ld+json">{{ school_json_ld|safe }}</script>
+  {% if breadcrumbs %}
+  <script type="application/ld+json">{% breadcrumb_json_ld breadcrumbs %}</script>
+  {% endif %}
   {% block structured_data %}{% endblock %}
+
+  {% if google_analytics_id %}
+  <script async src="https://www.googletagmanager.com/gtag/js?id={{ google_analytics_id }}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', '{{ google_analytics_id }}');
+  </script>
+  {% endif %}
 
   {% if site_settings.favicon %}
     <link href="{{ site_settings.favicon.url }}" rel="icon">
@@ -88,9 +102,9 @@
     <div class="container">
       <a class="navbar-brand" href="{% url 'school:home' %}">
         {% if site_settings.logo %}
-          <img src="{{ site_settings.logo.url }}" alt="" style="height: 42px; width: 42px; object-fit: contain; border-radius: 50%;">
+          <img src="{{ site_settings.logo.url }}" alt="" style="height: 42px; width: 42px; object-fit: contain; border-radius: 50%;" decoding="async">
         {% else %}
-          <img src="{% static 'img/logo.png' %}" alt="" style="height: 42px; width: 42px; object-fit: contain; border-radius: 50%;">
+          <img src="{% static 'img/logo.png' %}" alt="" style="height: 42px; width: 42px; object-fit: contain; border-radius: 50%;" decoding="async">
         {% endif %}
         {{ site_settings.short_name|default:site_settings.school_name }}
       </a>
@@ -145,9 +159,9 @@
         <div class="col-lg-4">
           <a class="navbar-brand text-white mb-3 d-flex align-items-center gap-3" href="{% url 'school:home' %}" style="white-space: normal; line-height: 1.25;">
             {% if site_settings.logo %}
-              <img src="{{ site_settings.logo.url }}" alt="" style="height: 44px; width: 44px; object-fit: contain; border-radius: 50%; flex-shrink: 0;">
+              <img src="{{ site_settings.logo.url }}" alt="" style="height: 44px; width: 44px; object-fit: contain; border-radius: 50%; flex-shrink: 0;" decoding="async">
             {% else %}
-              <img src="{% static 'img/logo.png' %}" alt="" style="height: 44px; width: 44px; object-fit: contain; border-radius: 50%; flex-shrink: 0;">
+              <img src="{% static 'img/logo.png' %}" alt="" style="height: 44px; width: 44px; object-fit: contain; border-radius: 50%; flex-shrink: 0;" decoding="async">
             {% endif %}
             <span style="font-size: 1.25rem;">{{ site_settings.school_name }}</span>
           </a>

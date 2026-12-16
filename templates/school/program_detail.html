@@ -2,6 +2,25 @@
 {% load static %}
 
 {% block title %}{{ program.title }} | {{ site_settings.school_name }}{% endblock %}
+{% block structured_data %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    "name": "{{ program.title|escapejs }}",
+    "description": "{{ program.description|striptags|truncatechars:300|escapejs }}",
+    "url": "{{ canonical_url }}",
+    {% if program.image %}"image": "{{ site_origin }}{{ program.image.url }}",{% endif %}
+    "educationalLevel": "{{ program.grade_range|escapejs }}",
+    "provider": {
+      "@type": "School",
+      "@id": "{{ site_origin }}/#school",
+      "name": "{{ site_settings.school_name|escapejs }}",
+      "url": "{{ site_origin }}/"
+    }
+  }
+  </script>
+{% endblock %}
 
 {% block content %}
   {% include "includes/page_header.html" %}
@@ -32,9 +51,9 @@
         </div>
         <div class="col-lg-5">
           {% if program.image %}
-            <img class="img-fluid w-100 rounded" src="{{ program.image.url }}" alt="{{ program.title }}" loading="lazy">
+            <img class="img-fluid w-100 rounded" src="{{ program.image.url }}" alt="{{ program.title }}" loading="lazy" decoding="async">
           {% else %}
-            <img class="img-fluid w-100 rounded" src="{% static 'img/courses-1.jpg' %}" alt="{{ program.title }}" loading="lazy">
+            <img class="img-fluid w-100 rounded" src="{% static 'img/courses-1.jpg' %}" alt="{{ program.title }}" loading="lazy" decoding="async">
           {% endif %}
         </div>
       </div>

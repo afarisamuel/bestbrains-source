@@ -20,7 +20,13 @@ from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 
-from school.sitemaps import AnnouncementSitemap, EventSitemap, StaticViewSitemap
+from school.sitemaps import (
+    AnnouncementSitemap,
+    EventSitemap,
+    ProgramSitemap,
+    StaffSitemap,
+    StaticViewSitemap,
+)
 from school.views import robots_txt
 
 admin.site.site_header = "Best Brains School Administration"
@@ -31,6 +37,8 @@ sitemaps = {
     "static": StaticViewSitemap,
     "events": EventSitemap,
     "announcements": AnnouncementSitemap,
+    "programs": ProgramSitemap,
+    "staff": StaffSitemap,
 }
 
 urlpatterns = [

@@ -1,5 +1,6 @@
 import io
 import json
+import re
 from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
@@ -16,6 +17,7 @@ from django.utils import timezone
 from django.utils.html import escape
 
 from .models import (
+    AcademicProgram,
     AdmissionApplication,
     Announcement,
     ApplicationPayment,
@@ -23,6 +25,7 @@ from .models import (
     Event,
     NewsletterSubscriber,
     SiteSettings,
+    StaffMember,
 )
 from .services.basic_sms import sync_application_to_basic_sms
 
@@ -317,17 +320,26 @@ class SchoolWebsiteTests(TestCase):
         sitemap_resp = self.client.get("/sitemap.xml")
         self.assertEqual(sitemap_resp.status_code, 200)
         self.assertContains(sitemap_resp, "/admissions/")
+        program = AcademicProgram.objects.first()
+        self.assertContains(sitemap_resp, program.get_absolute_url())
+        member = StaffMember.objects.first()
+        self.assertContains(sitemap_resp, member.get_absolute_url())
+        # Utility pages stay out of the sitemap.
+        self.assertNotContains(sitemap_resp, "/admissions/status/")
 
         robots_resp = self.client.get("/robots.txt")
         self.assertEqual(robots_resp.status_code, 200)
         self.assertContains(robots_resp, "Disallow: /admin/")
+        self.assertContains(robots_resp, "Disallow: /admissions/status/")
+        self.assertContains(robots_resp, "Disallow: /admissions/pay/")
+        self.assertContains(robots_resp, "Disallow: /healthz/")
         self.assertContains(robots_resp, "Sitemap:")
         self.assertContains(robots_resp, "/sitemap.xml")
 
         home_resp = self.client.get(reverse("school:home"))
         self.assertContains(home_resp, '<link rel="canonical"')
         self.assertContains(home_resp, 'name="twitter:card"')
-        self.assertContains(home_resp, '"@type": "School"')
+        self.assertContains(home_resp, '"@type":"School"')
 
         event = Event.objects.first()
         ev_resp = self.client.get(event.get_absolute_url())
@@ -336,6 +348,84 @@ class SchoolWebsiteTests(TestCase):
         notice = Announcement.objects.first()
         ann_resp = self.client.get(notice.get_absolute_url())
         self.assertContains(ann_resp, '"@type": "NewsArticle"')
+
+    @staticmethod
+    def _json_ld_payloads(response):
+        html = response.content.decode()
+        return [json.loads(chunk) for chunk in re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', html, re.S
+        )]
+
+    @staticmethod
+    def _meta_description(response):
+        match = re.search(
+            r'<meta name="description" content="([^"]*)"',
+            response.content.decode(),
+        )
+        return match.group(1) if match else ""
+
+    def test_seo_head_tags_and_unique_descriptions(self):
+        home_resp = self.client.get(reverse("school:home"))
+        self.assertContains(home_resp, '<link rel="canonical" href="http://testserver/">')
+        self.assertContains(home_resp, 'property="og:image" content="http://testserver/static/img/og-image.jpg"')
+        self.assertContains(home_resp, 'name="twitter:image"')
+        # Exactly one <h1> on the home page (other hero slides are <h2>).
+        self.assertEqual(home_resp.content.decode().count("<h1"), 1)
+
+        payloads = self._json_ld_payloads(home_resp)
+        graph_types = [
+            entity.get("@type")
+            for payload in payloads
+            for entity in payload.get("@graph", [])
+        ]
+        self.assertIn("WebSite", graph_types)
+        self.assertIn("School", graph_types)
+        self.assertIn("FAQPage", [p.get("@type") for p in payloads])
+
+        about_resp = self.client.get(reverse("school:about"))
+        self.assertNotEqual(
+            self._meta_description(home_resp), self._meta_description(about_resp)
+        )
+        self.assertIn("heritage", self._meta_description(about_resp))
+
+    def test_seo_detail_page_structured_data(self):
+        program = AcademicProgram.objects.first()
+        resp = self.client.get(program.get_absolute_url())
+        types = [p.get("@type") for p in self._json_ld_payloads(resp)]
+        self.assertIn("Course", types)
+        self.assertIn("BreadcrumbList", types)
+
+        member = StaffMember.objects.first()
+        resp = self.client.get(member.get_absolute_url())
+        types = [p.get("@type") for p in self._json_ld_payloads(resp)]
+        self.assertIn("Person", types)
+        self.assertIn("BreadcrumbList", types)
+
+    def test_seo_noindex_utility_pages_and_pagination_canonical(self):
+        status_resp = self.client.get(reverse("school:admission_status"))
+        self.assertContains(status_resp, 'content="noindex, nofollow"')
+
+        from .models import GalleryItem
+
+        GalleryItem.objects.bulk_create(
+            [GalleryItem(title=f"Extra photo {i}") for i in range(10)]
+        )
+        page2_resp = self.client.get(reverse("school:gallery"), {"page": 2})
+        self.assertContains(page2_resp, 'content="noindex, follow"')
+        self.assertContains(
+            page2_resp, '<link rel="canonical" href="http://testserver/gallery/?page=2">'
+        )
+
+    @override_settings(
+        GOOGLE_SITE_VERIFICATION="test-google-token",
+        GOOGLE_ANALYTICS_ID="G-TEST12345",
+    )
+    def test_seo_verification_and_analytics_render_when_configured(self):
+        response = self.client.get(reverse("school:home"))
+        self.assertContains(
+            response, 'name="google-site-verification" content="test-google-token"'
+        )
+        self.assertContains(response, "googletagmanager.com/gtag/js?id=G-TEST12345")
 
     def test_home_5_additional_dynamic_sections(self):
         response = self.client.get(reverse("school:home"))
@@ -520,6 +610,7 @@ class SchoolWebsiteTests(TestCase):
         response = self.client.get(reverse("school:healthz"))
         self.assertEqual(response.status_code, 200)
         self.assertJSONEqual(response.content, {"status": "ok"})
+        self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
 
     def test_brand_colour_contrast_validation(self):
         settings_obj = SiteSettings.load()

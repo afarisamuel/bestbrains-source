@@ -217,10 +217,16 @@ BASIC_SMS_TIMEOUT = int(env("BASIC_SMS_TIMEOUT", "10"))
 
 
 # ---------------------------------------------------------------------------
-# Public site URL used when building links in emails
+# Public site URL / SEO
 # ---------------------------------------------------------------------------
 
 SITE_BASE_URL = env("SITE_BASE_URL", "").rstrip("/")
+
+# Optional; rendered only when set. Use them when the site is verified in
+# Google Search Console / Bing Webmaster Tools, and for GA4 reporting.
+GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", "")
+BING_SITE_VERIFICATION = env("BING_SITE_VERIFICATION", "")
+GOOGLE_ANALYTICS_ID = env("GOOGLE_ANALYTICS_ID", "")  # e.g. G-XXXXXXXXXX
 
 
 # ---------------------------------------------------------------------------

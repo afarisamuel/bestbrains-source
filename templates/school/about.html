@@ -13,9 +13,9 @@
         <div class="col-lg-5 wow fadeInUp" data-wow-delay="0.1s">
           <div class="position-relative h-100" style="min-height: 380px;">
             {% if about_content.story_image %}
-              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{{ about_content.story_image.url }}" alt="{{ about_content.story_title }}">
+              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{{ about_content.story_image.url }}" alt="{{ about_content.story_title }}" loading="lazy" decoding="async">
             {% else %}
-              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{% static 'img/about.jpg' %}" alt="{{ about_content.story_title }}">
+              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{% static 'img/about.jpg' %}" alt="{{ about_content.story_title }}" loading="lazy" decoding="async">
             {% endif %}
           </div>
         </div>
@@ -56,7 +56,7 @@
         <div class="row g-4 align-items-center">
           <div class="col-md-4 text-center">
             {% if about_content.principal_photo %}
-              <img src="{{ about_content.principal_photo.url }}" alt="{{ about_content.principal_name }}" class="img-fluid rounded" style="max-height: 300px; object-fit: cover;">
+              <img src="{{ about_content.principal_photo.url }}" alt="{{ about_content.principal_name }}" class="img-fluid rounded" style="max-height: 300px; object-fit: cover;" loading="lazy" decoding="async">
             {% else %}
               <div class="bg-primary text-dark rounded d-flex align-items-center justify-content-center mx-auto" style="width: 200px; height: 200px; font-size: 4rem; font-weight: 800;">
                 {{ about_content.principal_name|slice:":1" }}
@@ -120,7 +120,7 @@
               <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
                 <div class="course-item overflow-hidden bg-white border rounded h-100">
                   {% if member.photo %}
-                    <img class="img-fluid w-100" style="height: 240px; object-fit: cover;" src="{{ member.photo.url }}" alt="{{ member.name }}">
+                    <img class="img-fluid w-100" style="height: 240px; object-fit: cover;" src="{{ member.photo.url }}" alt="{{ member.name }}" loading="lazy" decoding="async">
                   {% else %}
                     <div class="bg-light d-flex align-items-center justify-content-center" style="height: 160px;">
                       <span class="display-4 text-primary fw-bold">{{ member.name|slice:":1" }}</span>

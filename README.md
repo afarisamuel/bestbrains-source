@@ -18,8 +18,17 @@ announcements, a gallery, and an optional online application fee.
   staff through an audited download view.
 - **Newsletter** — double opt-in with signed confirmation and unsubscribe
   tokens.
-- **SEO** — canonical URLs, Open Graph/Twitter cards, Schema.org `School`,
-  `Event`, `NewsArticle` and `BreadcrumbList`, sitemap, and `robots.txt`.
+- **SEO** — unique per-page titles/descriptions from PageHeader copy,
+  self-referencing canonicals (query filters canonicalize to the clean page,
+  `?page=N` pages self-canonicalize), Open Graph/Twitter cards with a default
+  social image, Schema.org `School`/`WebSite`/`Event`/`NewsArticle`/`Course`/
+  `Person`/`FAQPage`/`BreadcrumbList` JSON-LD, visible breadcrumbs, a sitemap
+  covering static pages, events, announcements, programmes and staff, and
+  `robots.txt`. Filtered, paginated, and utility pages (application status,
+  submission confirmation, newsletter tokens) are `noindex`. Optional
+  Search Console/Bing verification tokens and a GA4 ID are rendered from
+  `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`, and
+  `GOOGLE_ANALYTICS_ID` when set.
 - **Accessibility** — skip link, visible focus states, `aria-current` navigation,
   reduced-motion support, and a no-JavaScript spinner fallback.
 - **Hardened by default** — environment-split settings, HTTPS/HSTS in

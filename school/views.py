@@ -73,6 +73,18 @@ def _get_page_header(page_slug, default_title, default_eyebrow="", default_subti
     }
 
 
+def _breadcrumbs(request, section_name, section_url_name, current_name):
+    """Breadcrumb trail (Home > Section > Current) for detail pages."""
+    return [
+        {"name": "Home", "url": request.build_absolute_uri(reverse("school:home"))},
+        {
+            "name": section_name,
+            "url": request.build_absolute_uri(reverse(section_url_name)),
+        },
+        {"name": current_name, "url": request.build_absolute_uri(request.path)},
+    ]
+
+
 def _home_context():
     """Build (or reuse) the cacheable portion of the home page context."""
     cached = cache.get(HOME_CACHE_KEY)
@@ -268,6 +280,16 @@ def event_detail(request, slug):
         "event": event,
         "related_events": related_events,
         "active_page": "events",
+        "breadcrumbs": _breadcrumbs(request, "Events", "school:events", event.title),
+        "event_start_iso": timezone.make_aware(
+            datetime.combine(event.event_date, event.start_time or time(9, 0))
+        ).isoformat(),
+        "event_end_iso": timezone.make_aware(
+            datetime.combine(event.event_date, event.end_time)
+            if event.end_time
+            else datetime.combine(event.event_date, event.start_time or time(9, 0))
+            + timedelta(hours=1)
+        ).isoformat(),
     }
     return render(request, "school/event_detail.html", context)
 
@@ -313,6 +335,7 @@ def event_ics(request, slug):
     ]
     response = HttpResponse("\r\n".join(ics_lines), content_type="text/calendar")
     response["Content-Disposition"] = f'attachment; filename="{event.slug}.ics"'
+    response["X-Robots-Tag"] = "noindex, nofollow"
     return response
 
 
@@ -369,6 +392,9 @@ def announcement_detail(request, slug):
         "announcement": announcement,
         "recent_announcements": recent_announcements,
         "active_page": "announcements",
+        "breadcrumbs": _breadcrumbs(
+            request, "Announcements", "school:announcements", announcement.title
+        ),
     }
     return render(request, "school/announcement_detail.html", context)
 
@@ -435,6 +461,7 @@ def admission_submitted(request):
         "application_fee": payments.application_fee(),
         "fee_currency": getattr(settings, "APPLICATION_FEE_CURRENCY", "USD"),
         "active_page": "admissions",
+        "robots_meta": "noindex, nofollow",
     }
     return render(request, "school/admission_submitted.html", context)
 
@@ -528,6 +555,7 @@ def admission_status(request):
             "application": application,
             "searched": searched,
             "active_page": "admissions",
+            "robots_meta": "noindex, nofollow",
         },
     )
 
@@ -578,6 +606,9 @@ def program_detail(request, slug):
             "program": program,
             "other_programs": other_programs,
             "active_page": "about",
+            "breadcrumbs": _breadcrumbs(
+                request, "About Us", "school:about", program.title
+            ),
             "page_header": {
                 "eyebrow": "Academic Pathway",
                 "title": program.title,
@@ -603,6 +634,9 @@ def staff_detail(request, slug):
             "member": member,
             "colleagues": colleagues,
             "active_page": "about",
+            "breadcrumbs": _breadcrumbs(
+                request, "About Us", "school:about", member.name
+            ),
             "page_header": {
                 "eyebrow": member.department or "Our Educators",
                 "title": member.name,
@@ -627,6 +661,7 @@ def newsletter_confirm(request, token):
                 "from our school."
             ),
             "active_page": "home",
+            "robots_meta": "noindex, nofollow",
         },
     )
 
@@ -645,6 +680,7 @@ def newsletter_unsubscribe(request, token):
                     "at any time from the home page."
                 ),
                 "active_page": "home",
+                "robots_meta": "noindex, nofollow",
             },
         )
     return render(
@@ -656,6 +692,7 @@ def newsletter_unsubscribe(request, token):
             "show_unsubscribe_form": True,
             "unsubscribe_token": token,
             "active_page": "home",
+            "robots_meta": "noindex, nofollow",
         },
     )
 
@@ -697,8 +734,11 @@ def healthz(request):
         connection.ensure_connection()
     except Exception:
         logger.exception("Health check failed: database unavailable")
-        return JsonResponse({"status": "error"}, status=503)
-    return JsonResponse({"status": "ok"})
+        response = JsonResponse({"status": "error"}, status=503)
+    else:
+        response = JsonResponse({"status": "ok"})
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 
 def ratelimited(request, exception):
@@ -712,7 +752,13 @@ def robots_txt(request):
         "Allow: /",
         "Disallow: /admin/",
         "Disallow: /admissions/submitted/",
+        "Disallow: /admissions/status/",
+        "Disallow: /admissions/pay/",
         "Disallow: /newsletter/",
+        "Disallow: /staff/applications/",
+        "Disallow: /healthz/",
+        # Internal search-result pages (also noindex) — don't waste crawl budget.
+        "Disallow: /*?q=*",
         f"Sitemap: {sitemap_url}",
     ]
     return HttpResponse("\n".join(lines), content_type="text/plain")

@@ -1,27 +1,34 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
-from .models import Announcement, Event
+from .models import AcademicProgram, Announcement, Event, StaffMember
+
+# Relative priority for the main static pages. The home page is the most
+# important entry point; admissions is the primary conversion page.
+_STATIC_PRIORITIES = {
+    "school:home": 1.0,
+    "school:admissions": 0.9,
+    "school:about": 0.8,
+    "school:events": 0.8,
+    "school:announcements": 0.8,
+    "school:gallery": 0.7,
+    "school:contact": 0.7,
+}
 
 
 class StaticViewSitemap(Sitemap):
-    priority = 0.8
     changefreq = "weekly"
 
     def items(self):
-        return [
-            "school:home",
-            "school:about",
-            "school:gallery",
-            "school:events",
-            "school:announcements",
-            "school:admissions",
-            "school:admission_status",
-            "school:contact",
-        ]
+        # admission_status is a private utility page (noindex) and is
+        # deliberately excluded from the sitemap.
+        return list(_STATIC_PRIORITIES)
 
     def location(self, item):
         return reverse(item)
+
+    def priority(self, item):
+        return _STATIC_PRIORITIES[item]
 
 
 class EventSitemap(Sitemap):
@@ -44,3 +51,25 @@ class AnnouncementSitemap(Sitemap):
 
     def lastmod(self, obj):
         return obj.published_at
+
+
+class ProgramSitemap(Sitemap):
+    changefreq = "monthly"
+    priority = 0.8
+
+    def items(self):
+        return AcademicProgram.objects.filter(is_active=True)
+
+    def location(self, obj):
+        return obj.get_absolute_url()
+
+
+class StaffSitemap(Sitemap):
+    changefreq = "monthly"
+    priority = 0.6
+
+    def items(self):
+        return StaffMember.objects.filter(is_active=True)
+
+    def location(self, obj):
+        return obj.get_absolute_url()

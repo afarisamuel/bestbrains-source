@@ -1,0 +1,13 @@
+{% if breadcrumbs %}
+<nav class="seo-breadcrumbs{% if page_header %} mt-4{% endif %}" aria-label="Breadcrumb">
+  <ol class="breadcrumb justify-content-center justify-content-lg-start mb-0">
+    {% for crumb in breadcrumbs %}
+      {% if forloop.last %}
+        <li class="breadcrumb-item active text-white" aria-current="page">{{ crumb.name }}</li>
+      {% else %}
+        <li class="breadcrumb-item"><a href="{{ crumb.url }}">{{ crumb.name }}</a></li>
+      {% endif %}
+    {% endfor %}
+  </ol>
+</nav>
+{% endif %}

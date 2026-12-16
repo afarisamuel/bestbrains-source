@@ -1,6 +1,21 @@
 {% extends "base.html" %}
 
 {% block title %}Admissions | {{ site_settings.school_name }}{% endblock %}
+{% block structured_data %}
+  {% if faqs %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {% for faq in faqs %}
+      {"@type": "Question", "name": "{{ faq.question|escapejs }}", "acceptedAnswer": {"@type": "Answer", "text": "{{ faq.answer|striptags|escapejs }}"}}{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ]
+  }
+  </script>
+  {% endif %}
+{% endblock %}
 
 {% block content %}
   {% include "includes/page_header.html" %}

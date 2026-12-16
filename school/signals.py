@@ -73,6 +73,7 @@ for _model in _CACHED_MODELS:
 @receiver(post_save, sender=SiteSettings, dispatch_uid="site-settings-cache")
 def _invalidate_site_settings(*args, **kwargs):
     cache.delete("site_settings_obj")
+    cache.delete("school_json_ld")
 
 
 @receiver(post_save, sender=NavLink, dispatch_uid="nav-links-cache-save")
