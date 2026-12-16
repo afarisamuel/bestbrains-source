@@ -1,0 +1,22 @@
+[project]
+name = "bestbrains"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "afarisamuel", email = "afari@softivite.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "django>=6.1.4",
+    "pillow>=13.0.0",
+    "python-dotenv>=1.2.4",
+    "whitenoise>=6.12.0",
+]
+
+[project.scripts]
+bestbrains = "bestbrains:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"

@@ -1,0 +1,20 @@
+{% load static %}
+<div class="container-fluid inner-hero has-bg"
+  style="background-image: linear-gradient(rgba(15, 41, 74, .76), rgba(15, 41, 74, .84)), url('{% if page_header.banner_image %}{{ page_header.banner_image.url }}{% elif site_settings.default_banner_image %}{{ site_settings.default_banner_image.url }}{% else %}{% static 'img/hero.jpg' %}{% endif %}');"
+>
+  <div class="container position-relative">
+    <div class="row justify-content-center text-center">
+      <div class="col-lg-8 wow fadeInUp" data-wow-delay="0.1s">
+        {% if page_header.eyebrow %}
+          <p class="section-label fw-bold text-uppercase border rounded mb-3 text-white">
+            <i class="fa-solid fa-sparkles"></i> {{ page_header.eyebrow }}
+          </p>
+        {% endif %}
+        <h1 class="display-2 mb-3">{{ page_header.title }}</h1>
+        {% if page_header.subtitle %}
+          <p class="fs-5 mb-0 text-white-50">{{ page_header.subtitle }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>

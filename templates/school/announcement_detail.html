@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ announcement.title }} | Announcements | {{ site_settings.school_name }}{% endblock %}
+{% block meta_description %}{{ announcement.summary }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ announcement.title }} | {{ site_settings.school_name }}{% endblock %}
+{% block og_description %}{{ announcement.summary }}{% endblock %}
+{% block twitter_title %}{{ announcement.title }}{% endblock %}
+{% block twitter_description %}{{ announcement.summary }}{% endblock %}
+{% block structured_data %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": "{{ announcement.title|escapejs }}",
+    "datePublished": "{{ announcement.published_at|date:'c' }}",
+    "description": "{{ announcement.summary|escapejs }}",
+    "publisher": {
+      "@type": "School",
+      "name": "{{ site_settings.school_name|escapejs }}"
+    }
+  }
+  </script>
+{% endblock %}
+
+{% block content %}
+  <div class="container-fluid inner-hero has-bg"
+    style="background-image: linear-gradient(rgba(15, 41, 74, .76), rgba(15, 41, 74, .84)), url('{% if site_settings.default_banner_image %}{{ site_settings.default_banner_image.url }}{% else %}{% static 'img/courses-3.jpg' %}{% endif %}');"
+  >
+    <div class="container position-relative">
+      <div class="row justify-content-center text-center">
+        <div class="col-lg-8">
+          <p class="section-label fw-bold text-white text-uppercase border rounded mb-3">
+            <i class="fa-solid fa-bullhorn"></i> {{ announcement.category }} • {{ announcement.get_priority_display }}
+          </p>
+          <h1 class="display-2 mb-3">{{ announcement.title }}</h1>
+          <p class="fs-5 mb-0 text-white-50">
+            Published {{ announcement.published_at|date:"F j, Y" }}
+            {% if announcement.expires_at %} • Valid until {{ announcement.expires_at|date:"F j, Y" }}{% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid bg-white py-5">
+    <div class="container py-5">
+      <div class="row g-5">
+        <div class="col-lg-8">
+          <div class="bg-light border rounded p-4 p-md-5">
+            <p class="fs-5 mb-4">{{ announcement.body|linebreaksbr }}</p>
+            <div class="d-flex flex-wrap gap-3">
+              {% if announcement.attachment %}
+                <a href="{{ announcement.attachment.url }}" class="btn btn-primary" target="_blank" rel="noopener">
+                  <i class="fa-solid fa-download me-1"></i> Download Attachment
+                </a>
+              {% endif %}
+              <a href="{% url 'school:announcements' %}" class="btn btn-outline-primary">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to Announcements
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="bg-light border rounded p-4">
+            <h4 class="mb-4">Recent Announcements</h4>
+            {% if recent_announcements %}
+              <div class="d-flex flex-column gap-3">
+                {% for item in recent_announcements %}
+                  <div class="border-bottom pb-3">
+                    <small class="text-primary fw-bold">{{ item.published_at|date:"M d, Y" }}</small>
+                    <h5 class="mb-0"><a href="{{ item.get_absolute_url }}" class="text-dark">{{ item.title }}</a></h5>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="mb-0">No other notices available.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

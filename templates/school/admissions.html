@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Admissions | {{ site_settings.school_name }}{% endblock %}
+
+{% block content %}
+  {% include "includes/page_header.html" %}
+
+  <!-- Overview -->
+  <div class="container-fluid bg-white py-5">
+    <div class="container py-4">
+      <div class="bg-light border rounded p-4 p-md-5 wow fadeInUp" data-wow-delay="0.1s">
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-8">
+            <p class="section-label fw-bold text-dark text-uppercase border rounded">
+              <i class="fa-solid fa-graduation-cap"></i> {{ admission_content.overview_eyebrow }}
+            </p>
+            <h2 class="display-4 mb-3">{{ admission_content.overview_title }}</h2>
+            <p class="mb-0">{{ admission_content.overview_description|linebreaksbr }}</p>
+          </div>
+          <div class="col-lg-4">
+            <div class="bg-white border rounded p-4">
+              <div class="mb-3">
+                <small class="text-muted d-block">Academic Year</small>
+                <strong class="fs-5 text-dark">{{ admission_content.academic_year }}</strong>
+              </div>
+              <div>
+                <small class="text-muted d-block">Application Window</small>
+                <strong class="fs-6 text-primary d-block mb-3">{{ admission_content.application_deadline }}</strong>
+                <a href="{% url 'school:admission_status' %}" class="btn btn-sm btn-outline-primary w-100">
+                  <i class="fa-solid fa-magnifying-glass me-1"></i> Check Application Status
+                </a>
+                {% if admission_content.prospectus_pdf %}
+                  <a href="{{ admission_content.prospectus_pdf.url }}" class="btn btn-sm btn-primary w-100 mt-2" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-file-pdf me-1"></i> Download Prospectus (PDF)
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Process Steps -->
+  {% if steps %}
+    <div class="container-fluid py-5">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-list-check"></i> {{ admission_content.steps_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ admission_content.steps_title }}</h2>
+        </div>
+        <div class="row g-4">
+          {% for step in steps %}
+            <div class="col-md-6 col-lg-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="feature-item bg-white border rounded h-100 p-4">
+                <div class="btn-square text-dark fw-bold mb-3">{{ step.step_number }}</div>
+                <h4>{{ step.title }}</h4>
+                <p class="mb-0">{{ step.description }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Requirements -->
+  {% if requirements %}
+    <div class="container-fluid bg-white py-5">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-file-lines"></i> {{ admission_content.requirements_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ admission_content.requirements_title }}</h2>
+        </div>
+        <div class="row g-4">
+          {% for req in requirements %}
+            <div class="col-md-6 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="bg-light border rounded h-100 p-4 p-md-5">
+                <span class="section-label fw-bold text-dark text-uppercase border rounded mb-3">{{ req.grade_level }}</span>
+                <h3 class="mb-3">{{ req.title }}</h3>
+                <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                  {% for item in req.detail_list %}
+                    <li><i class="fa-solid fa-check text-primary me-2"></i><span class="fw-bold text-dark">{{ item }}</span></li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Online Application Form -->
+  <div class="container-fluid bg-light py-5" id="apply">
+    <div class="container py-5">
+      <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+        <p class="section-label fw-bold text-dark text-uppercase border rounded">
+          <i class="fa-solid fa-pen-to-square"></i> {{ admission_content.form_eyebrow }}
+        </p>
+        <h2 class="display-2">{{ admission_content.form_title }}</h2>
+        <p>{{ admission_content.form_subtitle }}</p>
+      </div>
+      <div class="row justify-content-center">
+        <div class="col-lg-9">
+          <div class="contact-item bg-light rounded border p-4 p-md-5">
+            <form method="post" enctype="multipart/form-data" novalidate>
+              {% csrf_token %}
+              <div class="row g-3">
+                {% for field in form %}
+                  {% if field.name == 'website' %}
+                    {{ field }}
+                  {% else %}
+                    <div class="{% if field.name == 'address' or field.name == 'notes' %}col-12{% else %}col-md-6{% endif %}">
+                      <label class="form-label fw-bold text-dark" for="{{ field.id_for_label }}">
+                        {{ field.label }}{% if field.field.required %} *{% endif %}
+                      </label>
+                      {{ field }}
+                      {% if field.errors %}
+                        <div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                {% endfor %}
+                <div class="col-12 mt-4">
+                  <button type="submit" class="btn btn-primary">
+                    Submit Application <i class="fa-solid fa-paper-plane ms-1"></i>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQs -->
+  {% if faqs %}
+    <div class="container-fluid py-5" id="faq">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-circle-question"></i> {{ admission_content.faq_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ admission_content.faq_title }}</h2>
+        </div>
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="accordion" id="faqAccordion">
+              {% for faq in faqs %}
+                <div class="accordion-item border rounded mb-3 wow fadeInUp" data-wow-delay="0.1s">
+                  <div class="accordion-header">
+                    <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ forloop.counter }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="faq{{ forloop.counter }}">
+                      <h5 class="mb-0">{{ faq.question }}</h5>
+                    </button>
+                  </div>
+                  <div id="faq{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body">
+                      {{ faq.answer|linebreaksbr }}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

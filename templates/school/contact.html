@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Us | {{ site_settings.school_name }}{% endblock %}
+
+{% block content %}
+  {% include "includes/page_header.html" %}
+
+  <div class="container-fluid py-5" id="contact">
+    <div class="container py-5">
+      <div class="row g-4">
+        <div class="col-lg-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-phone"></i> {{ contact_content.info_eyebrow }}
+          </p>
+          <h2 class="display-3 mb-3">{{ contact_content.info_title }}</h2>
+          <p class="mb-4">{{ contact_content.info_description }}</p>
+
+          <div class="contact-item h-auto bg-white rounded border">
+            <div class="d-flex gap-3 mb-3">
+              <div class="btn-lg-square">
+                <i class="fa-solid fa-envelope"></i>
+              </div>
+              <div>
+                <h6 class="mb-1">Email</h6>
+                <a class="text-body" href="mailto:{{ site_settings.email }}">{{ site_settings.email }}</a>
+              </div>
+            </div>
+            <div class="d-flex gap-3 mb-3">
+              <div class="btn-lg-square">
+                <i class="fa-solid fa-phone"></i>
+              </div>
+              <div>
+                <h6 class="mb-1">Phone</h6>
+                <a class="text-body d-block" href="tel:{{ site_settings.phone }}">{{ site_settings.phone }}</a>
+                {% if site_settings.secondary_phone %}
+                  <small class="text-muted">{{ site_settings.secondary_phone }}</small>
+                {% endif %}
+              </div>
+            </div>
+            <div class="d-flex gap-3 mb-3">
+              <div class="btn-lg-square">
+                <i class="fa-solid fa-location-dot"></i>
+              </div>
+              <div>
+                <h6 class="mb-1">Address</h6>
+                <span>{{ site_settings.address|linebreaksbr }}</span>
+              </div>
+            </div>
+            <div class="d-flex gap-3">
+              <div class="btn-lg-square">
+                <i class="fa-solid fa-clock"></i>
+              </div>
+              <div>
+                <h6 class="mb-1">Office Hours</h6>
+                <span>{{ site_settings.office_hours }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7 wow fadeInUp" data-wow-delay="0.2s">
+          <div class="contact-item bg-white rounded border">
+            <p class="section-label fw-bold text-dark text-uppercase border rounded mb-2">
+              <i class="fa-solid fa-paper-plane"></i> {{ contact_content.form_eyebrow }}
+            </p>
+            <h3 class="mb-2">{{ contact_content.form_title }}</h3>
+            <p class="mb-4">{{ contact_content.form_subtitle }}</p>
+
+            <form method="post" novalidate>
+              {% csrf_token %}
+              <div class="row g-3">
+                {% for field in form %}
+                  {% if field.name == 'website' %}
+                    {{ field }}
+                  {% else %}
+                    <div class="{% if field.name == 'subject' or field.name == 'message' %}col-12{% else %}col-md-6{% endif %}">
+                      <label class="form-label fw-bold text-dark" for="{{ field.id_for_label }}">
+                        {{ field.label }}{% if field.field.required %} *{% endif %}
+                      </label>
+                      {{ field }}
+                      {% if field.errors %}
+                        <div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                {% endfor %}
+                <div class="col-12 mt-3">
+                  <button type="submit" class="btn btn-primary">
+                    Send Message <i class="fa-solid fa-paper-plane ms-1"></i>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if site_settings.map_embed_url %}
+    <div class="container-fluid bg-white py-5">
+      <div class="container py-4">
+        <div class="text-center mb-4">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-map-location-dot"></i> {{ contact_content.map_eyebrow }}
+          </p>
+          <h2 class="display-4">{{ contact_content.map_title }}</h2>
+        </div>
+        <div class="border rounded overflow-hidden">
+          <iframe
+            src="{{ site_settings.map_embed_url }}"
+            width="100%"
+            height="380"
+            style="border: 0;"
+            allowfullscreen=""
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            title="School Campus Map"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Application Status | {{ site_settings.school_name }}{% endblock %}
+
+{% block content %}
+  <div class="container-fluid inner-hero has-bg"
+    style="background-image: linear-gradient(rgba(15, 41, 74, .76), rgba(15, 41, 74, .84)), url('{% if site_settings.default_banner_image %}{{ site_settings.default_banner_image.url }}{% else %}{% static 'img/courses-1.jpg' %}{% endif %}');"
+  >
+    <div class="container position-relative">
+      <div class="row justify-content-center text-center">
+        <div class="col-lg-8">
+          <p class="section-label fw-bold text-white text-uppercase border rounded mb-3">
+            <i class="fa-solid fa-magnifying-glass"></i> Admissions Tracker
+          </p>
+          <h1 class="display-2 mb-3">Check Application Status</h1>
+          <p class="fs-5 mb-0 text-white-50">Enter your application reference code and parent email address.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid bg-white py-5">
+    <div class="container py-5">
+      <div class="row justify-content-center">
+        <div class="col-lg-6">
+          <div class="contact-item bg-light border rounded p-4 p-md-5 mb-4">
+            <form method="post" novalidate>
+              {% csrf_token %}
+              <div class="mb-3">
+                <label class="form-label fw-bold text-dark" for="{{ form.reference_code.id_for_label }}">Reference Code *</label>
+                {{ form.reference_code }}
+                {% if form.reference_code.errors %}<div class="text-danger small mt-1">{{ form.reference_code.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="mb-4">
+                <label class="form-label fw-bold text-dark" for="{{ form.parent_email.id_for_label }}">Parent Email *</label>
+                {{ form.parent_email }}
+                {% if form.parent_email.errors %}<div class="text-danger small mt-1">{{ form.parent_email.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="d-flex flex-wrap gap-3">
+                <button type="submit" class="btn btn-primary">Check Status <i class="fa-solid fa-arrow-right ms-1"></i></button>
+                <a href="{% url 'school:admissions' %}" class="btn btn-outline-primary">Back to Admissions</a>
+              </div>
+            </form>
+          </div>
+
+          {% if application %}
+            <div class="bg-white border border-2 border-primary rounded p-4 p-md-5">
+              <span class="section-label fw-bold text-dark text-uppercase border rounded mb-3">{{ application.reference_code }}</span>
+              <h3 class="mb-2">{{ application.student_first_name }} {{ application.student_last_name }}</h3>
+              <p class="mb-2"><strong>Applying Grade:</strong> {{ application.get_applying_grade_display }}</p>
+              <p class="mb-2"><strong>Submitted:</strong> {{ application.submitted_at|date:"M d, Y" }}</p>
+              {% if application.sms_enrollment_num %}
+                <p class="mb-2"><strong>Student Enrollment #:</strong> <span class="text-primary fw-bold">{{ application.sms_enrollment_num }}</span></p>
+              {% endif %}
+              <p class="mb-0">
+                <strong>Current Status:</strong>
+                <span class="badge bg-primary text-dark fs-6 ms-1">{{ application.get_status_display }}</span>
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

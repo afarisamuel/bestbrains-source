@@ -1,0 +1,778 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ site_settings.school_name }} | {{ site_settings.tagline }}{% endblock %}
+
+{% block content %}
+  <!-- Hero Carousel Start -->
+  <div class="container-fluid bg-light hero py-0" id="home">
+      {% if hero_slides %}
+        <div id="heroCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="6000">
+          {% if hero_slides|length > 1 %}
+            <div class="carousel-indicators hero-indicators">
+              {% for slide in hero_slides %}
+                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ forloop.counter0 }}" class="{% if forloop.first %}active{% endif %}" {% if forloop.first %}aria-current="true"{% endif %} aria-label="Slide {{ forloop.counter }}"></button>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="carousel-inner">
+            {% for slide in hero_slides %}
+              {% cycle 'img/hero.jpg' 'img/courses-1.jpg' 'img/courses-2.jpg' 'img/courses-3.jpg' 'img/about.jpg' as fallback_img silent %}
+              <div class="carousel-item {% if forloop.first %}active{% endif %} py-5"
+                style="background-image: linear-gradient(rgba(240, 246, 255, 0.86), rgba(240, 246, 255, 0.93)), url('{% if slide.background_image %}{{ slide.background_image.url }}{% elif slide.image %}{{ slide.image.url }}{% elif site_settings.default_banner_image %}{{ site_settings.default_banner_image.url }}{% else %}{% static fallback_img %}{% endif %}'); background-size: cover; background-position: center;"
+              >
+                <div class="container py-5">
+                <div class="row align-items-center g-5">
+                  <div class="col-lg-6">
+                    <div class="hero-text">
+                      <p class="section-label fw-bold text-dark text-uppercase border rounded mb-0">
+                        <i class="fa-solid fa-bolt"></i>
+                        {% if slide.eyebrow %}{{ slide.eyebrow }}{% else %}{{ site_settings.admissions_badge_text }}{% endif %}
+                      </p>
+                      <h1 class="display-1 lh-1">{{ slide.title }}</h1>
+                      <p class="mb-4">{{ slide.subtitle }}</p>
+                      <div class="d-flex flex-wrap gap-3 mb-4">
+                        <a href="{{ slide.cta_primary_url }}" class="btn btn-primary">
+                          {{ slide.cta_primary_text }} <i class="fa-solid fa-arrow-right ms-1"></i>
+                        </a>
+                        {% if slide.cta_secondary_text %}
+                          <a href="{{ slide.cta_secondary_url }}" class="btn btn-outline-primary">{{ slide.cta_secondary_text }}</a>
+                        {% endif %}
+                      </div>
+                      <div class="d-flex flex-wrap gap-3 text-dark fw-bold">
+                        <span><i class="fa-solid fa-circle-check text-primary"></i> {{ site_settings.short_name }}</span>
+                        <span><i class="fa-solid fa-circle-check text-primary"></i> {{ site_settings.office_hours }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-lg-6">
+                    <div class="hero-image">
+                      <div class="hero-image-wrap">
+                        {% if slide.image %}
+                          <img class="img-fluid" src="{{ slide.image.url }}" alt="{{ slide.title }}">
+                        {% else %}
+                          <img class="img-fluid" src="{% static fallback_img %}" alt="{{ slide.title }}">
+                        {% endif %}
+                      </div>
+                      {% if stats.0 %}
+                        <div class="floating-card one">
+                          <h5><i class="fa-solid fa-award me-1 text-primary"></i> {{ stats.0.value }}</h5>
+                          <span>{{ stats.0.label }}</span>
+                        </div>
+                      {% endif %}
+                      {% if stats.1 %}
+                        <div class="floating-card two">
+                          <h5><i class="fa-solid fa-users me-1 text-primary"></i> {{ stats.1.value }}</h5>
+                          <span>{{ stats.1.label }}</span>
+                        </div>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          {% if hero_slides|length > 1 %}
+            <button class="carousel-control-prev hero-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev" aria-label="Previous slide">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <button class="carousel-control-next hero-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next" aria-label="Next slide">
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="container py-5">
+        <div class="row align-items-center g-5">
+          <div class="col-lg-6">
+            <div class="hero-text">
+              <p class="section-label fw-bold text-dark text-uppercase border rounded mb-0">
+                <i class="fa-solid fa-bolt"></i> {{ site_settings.admissions_badge_text }}
+              </p>
+              <h1 class="display-1 lh-1">{{ site_settings.school_name }}</h1>
+              <p class="mb-4">{{ site_settings.tagline }}</p>
+              <div class="d-flex flex-wrap gap-3 mb-4">
+                <a href="{% url 'school:admissions' %}" class="btn btn-primary">Apply Now <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                <a href="{% url 'school:about' %}" class="btn btn-outline-primary">About Our School</a>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="hero-image">
+              <div class="hero-image-wrap">
+                <img class="img-fluid" src="{% static 'img/hero.jpg' %}" alt="{{ site_settings.school_name }}">
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      {% endif %}
+  </div>
+  <!-- Hero Carousel End -->
+
+  <!-- Stats Start -->
+  {% if stats %}
+    <div class="container-fluid pb-5">
+      <div class="container pb-5">
+        <div class="row g-3">
+          {% for stat in stats %}
+            <div class="col-6 col-lg-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="bg-white text-center border rounded h-100 p-4">
+                <h2 class="display-4 text-primary mb-1">{{ stat.value }}</h2>
+                <span class="fw-bold text-dark">{{ stat.label }}</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Stats End -->
+
+  <!-- About Start -->
+  <div class="container-fluid bg-white py-5" id="about">
+    <div class="container py-5">
+      <div class="row gx-5 align-items-end mb-4 wow fadeInUp" data-wow-delay="0.1s">
+        <div class="col-lg-7">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-school"></i> {{ home_content.about_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.about_title }}</h2>
+        </div>
+        <div class="col-lg-5">
+          <p class="ms-lg-auto mb-0">{{ home_content.programs_subtitle }}</p>
+        </div>
+      </div>
+
+      <div class="row g-5 align-items-center">
+        <div class="col-lg-5 wow fadeInUp" data-wow-delay="0.1s">
+          <div class="position-relative h-100" style="min-height: 380px;">
+            {% if home_content.about_image %}
+              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{{ home_content.about_image.url }}" alt="{{ home_content.about_title }}">
+            {% else %}
+              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{% static 'img/about.jpg' %}" alt="{{ home_content.about_title }}">
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-lg-7 wow fadeInUp" data-wow-delay="0.2s">
+          <div class="bg-light rounded p-4 p-sm-5">
+            <h3 class="display-4 mb-3">{{ site_settings.school_name }}</h3>
+            <p class="mb-4">{{ home_content.about_description|linebreaksbr }}</p>
+            <a href="{% url 'school:about' %}" class="btn btn-primary">
+              {{ home_content.about_cta_text }} <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- About End -->
+
+  <!-- Academic Programs Start -->
+  {% if programs %}
+    <div class="container-fluid py-5" id="programs">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-book"></i> {{ home_content.programs_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.programs_title }}</h2>
+          <p>{{ home_content.programs_subtitle }}</p>
+        </div>
+        <div class="row g-4">
+          {% for program in programs %}
+            <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="course-item overflow-hidden bg-white border rounded h-100 d-flex flex-column">
+                {% if program.image %}
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{{ program.image.url }}" alt="{{ program.title }}">
+                {% else %}
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{% static 'img/courses-1.jpg' %}" alt="{{ program.title }}">
+                {% endif %}
+                <div class="p-4 d-flex flex-column flex-grow-1">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ program.grade_range }}</span>
+                  </div>
+                  <h3>{{ program.title }}</h3>
+                  <p>{{ program.description }}</p>
+                  {% if program.highlight_list %}
+                    <ul class="list-unstyled d-flex flex-column gap-2 mb-4 mt-auto">
+                      {% for item in program.highlight_list %}
+                        <li><i class="fa-solid fa-check text-primary me-2"></i><span class="fw-bold text-dark">{{ item }}</span></li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                  <a href="{% url 'school:admissions' %}" class="btn btn-sm btn-outline-primary py-2 px-4 mt-auto">
+                    Explore Admissions <i class="fa-solid fa-arrow-right ms-1"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Academic Programs End -->
+
+  <!-- Parallax CTA Start -->
+  <div class="container-fluid parallax-cta py-5">
+    <div class="container py-5">
+      <div class="row justify-content-center">
+        <div class="col-lg-7 text-center text-white wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-white text-uppercase border rounded">
+            <i class="fa-solid fa-trophy"></i> {{ site_settings.admissions_badge_text }}
+          </p>
+          <h2 class="display-2 text-white">{{ home_content.cta_banner_title }}</h2>
+          <p class="fs-5 text-white">{{ home_content.cta_banner_subtitle }}</p>
+          <a href="{{ home_content.cta_banner_button_url }}" class="btn btn-primary mt-3">
+            {{ home_content.cta_banner_button_text }} <i class="fa-solid fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Parallax CTA End -->
+
+  <!-- Events & Announcements Start -->
+  <div class="container-fluid bg-white py-5">
+    <div class="container py-5">
+      <div class="row g-5">
+        <div class="col-lg-6 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-calendar-days"></i> {{ home_content.events_eyebrow }}
+          </p>
+          <h2 class="display-4 mb-4">{{ home_content.events_title }}</h2>
+          {% if upcoming_events %}
+            <div class="d-flex flex-column gap-3">
+              {% for event in upcoming_events %}
+                <div class="feature-item bg-light border rounded p-4 h-auto">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ event.get_category_display }}</span>
+                    <span class="fw-bold text-primary">{{ event.event_date|date:"M d, Y" }}</span>
+                  </div>
+                  <h4 class="mb-1"><a href="{{ event.get_absolute_url }}" class="text-dark">{{ event.title }}</a></h4>
+                  <p class="mb-2">{{ event.summary }}</p>
+                  <small class="text-muted"><i class="fa-solid fa-location-dot text-primary me-1"></i>{{ event.location }}</small>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p>No upcoming events scheduled at this time.</p>
+          {% endif %}
+          <a href="{% url 'school:events' %}" class="btn btn-outline-primary mt-4">View All Events <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+
+        <div class="col-lg-6 wow fadeInUp" data-wow-delay="0.2s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-bullhorn"></i> {{ home_content.announcements_eyebrow }}
+          </p>
+          <h2 class="display-4 mb-4">{{ home_content.announcements_title }}</h2>
+          {% if recent_announcements %}
+            <div class="d-flex flex-column gap-3">
+              {% for notice in recent_announcements %}
+                <div class="feature-item bg-light border rounded p-4 h-auto">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ notice.get_priority_display }}</span>
+                    <small class="text-muted">{{ notice.published_at|date:"M d, Y" }}</small>
+                  </div>
+                  <h4 class="mb-1"><a href="{{ notice.get_absolute_url }}" class="text-dark">{{ notice.title }}</a></h4>
+                  <p class="mb-0">{{ notice.summary }}</p>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p>No announcements posted yet.</p>
+          {% endif %}
+          <a href="{% url 'school:announcements' %}" class="btn btn-outline-primary mt-4">All Announcements <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Events & Announcements End -->
+
+  <!-- Gallery Preview Start -->
+  {% if featured_gallery %}
+    <div class="container-fluid py-5" id="gallery">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-image"></i> {{ home_content.gallery_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.gallery_title }}</h2>
+        </div>
+        <div class="row g-3">
+          {% for item in featured_gallery %}
+            <div class="col-md-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              {% if item.image %}
+                <a class="gallery-item rounded" href="{{ item.image.url }}" data-lightbox="home-gallery" data-title="{{ item.title }}">
+                  <img class="img-fluid w-100" src="{{ item.image.url }}" alt="{{ item.title }}">
+                </a>
+              {% else %}
+                <a class="gallery-item rounded" href="{% url 'school:gallery' %}">
+                  <img class="img-fluid w-100" src="{% static 'img/gallery-1.jpg' %}" alt="{{ item.title }}">
+                </a>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="text-center mt-4">
+          <a href="{% url 'school:gallery' %}" class="btn btn-primary">Explore Full Gallery <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Gallery Preview End -->
+
+  <!-- Testimonials Start -->
+  {% if testimonials %}
+    <div class="container-fluid bg-white py-5" id="testimonial">
+      <div class="container py-5">
+        <div class="row g-5 align-items-center">
+          <div class="col-lg-6 wow fadeInUp" data-wow-delay="0.1s">
+            <p class="section-label fw-bold text-dark text-uppercase border rounded">
+              <i class="fa-solid fa-quote-right"></i> {{ home_content.testimonials_eyebrow }}
+            </p>
+            <h2 class="display-2">{{ home_content.testimonials_title }}</h2>
+            <p class="mb-0">{{ site_settings.footer_about }}</p>
+          </div>
+          <div class="col-lg-6 wow fadeInUp" data-wow-delay="0.2s">
+            <div id="testimonialCarousel" class="carousel slide" data-bs-ride="carousel">
+              <div class="carousel-inner">
+                {% for testimonial in testimonials %}
+                  <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                    <div class="testimonial-item bg-light border rounded">
+                      <div class="d-flex text-primary mb-3">
+                        <i class="fa fa-star"></i>
+                        <i class="fa fa-star"></i>
+                        <i class="fa fa-star"></i>
+                        <i class="fa fa-star"></i>
+                        <i class="fa fa-star"></i>
+                      </div>
+                      <p class="fs-4">"{{ testimonial.quote }}"</p>
+                      <div class="d-flex align-items-center gap-3">
+                        {% if testimonial.avatar %}
+                          <img class="img-fluid" src="{{ testimonial.avatar.url }}" alt="{{ testimonial.author_name }}">
+                        {% else %}
+                          <img class="img-fluid" src="{% static 'img/testimonial-1.jpg' %}" alt="{{ testimonial.author_name }}">
+                        {% endif %}
+                        <div>
+                          <h5 class="mb-0">{{ testimonial.author_name }}</h5>
+                          <span>{{ testimonial.author_role }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+              {% if testimonials|length > 1 %}
+                <button class="carousel-control-prev" type="button" data-bs-target="#testimonialCarousel" data-bs-slide="prev" aria-label="Previous testimonial">
+                  <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#testimonialCarousel" data-bs-slide="next" aria-label="Next testimonial">
+                  <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Testimonials End -->
+
+  <!-- 1. Core Values / Why Choose Us Start -->
+  {% if core_values %}
+    <div class="container-fluid py-5" id="values">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-compass"></i> {{ home_content.values_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.values_title }}</h2>
+          <p>{{ home_content.values_subtitle }}</p>
+        </div>
+        <div class="row g-4">
+          {% for value in core_values %}
+            <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="feature-item bg-white border rounded h-100 p-4">
+                <div class="btn-square text-dark mb-3"><i class="fa-solid fa-star"></i></div>
+                <h3>{{ value.title }}</h3>
+                <p class="mb-0">{{ value.description }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Core Values End -->
+
+  <!-- 2. Campus Facilities Start -->
+  {% if facilities %}
+    <div class="container-fluid bg-white py-5" id="facilities">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-building-columns"></i> {{ home_content.facilities_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.facilities_title }}</h2>
+          <p>{{ home_content.facilities_subtitle }}</p>
+        </div>
+        <div class="row g-4">
+          {% for facility in facilities %}
+            <div class="col-md-6 col-lg-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="feature-item bg-light border rounded h-100 p-4">
+                <div class="btn-square text-dark mb-3"><i class="fa-solid fa-{{ facility.icon_name }}"></i></div>
+                <span class="section-label fw-bold text-dark text-uppercase border rounded mb-2">{{ facility.category }}</span>
+                <h4>{{ facility.title }}</h4>
+                <p class="mb-0">{{ facility.description }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Campus Facilities End -->
+
+  <!-- 3. Achievements & Accreditations Start -->
+  {% if achievements %}
+    <div class="container-fluid py-5" id="achievements">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-medal"></i> {{ home_content.achievements_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.achievements_title }}</h2>
+          <p>{{ home_content.achievements_subtitle }}</p>
+        </div>
+        <div class="row g-4">
+          {% for award in achievements %}
+            <div class="col-md-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="feature-item bg-white border rounded h-100 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div class="btn-square text-dark"><i class="fa-solid fa-trophy"></i></div>
+                  <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ award.year }}</span>
+                </div>
+                <h4>{{ award.title }}</h4>
+                <p class="text-primary fw-bold small mb-2">{{ award.issuing_body }}</p>
+                <p class="mb-0">{{ award.description }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Achievements End -->
+
+  <!-- 4. Leadership & Faculty Spotlight Start -->
+  {% if featured_staff %}
+    <div class="container-fluid bg-white py-5" id="faculty">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-chalkboard-user"></i> {{ home_content.staff_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.staff_title }}</h2>
+          <p>{{ home_content.staff_subtitle }}</p>
+        </div>
+        <div class="row g-4">
+          {% for member in featured_staff %}
+            <div class="col-md-6 col-lg-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="course-item overflow-hidden bg-light border rounded h-100">
+                {% if member.photo %}
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{{ member.photo.url }}" alt="{{ member.name }}">
+                {% else %}
+                  <div class="bg-white d-flex align-items-center justify-content-center" style="height: 150px;">
+                    <span class="display-4 text-primary fw-bold">{{ member.name|slice:":1" }}</span>
+                  </div>
+                {% endif %}
+                <div class="p-4">
+                  <span class="section-label fw-bold text-dark text-uppercase border rounded mb-2">{{ member.role }}</span>
+                  <h5 class="mb-1">{{ member.name }}</h5>
+                  {% if member.bio %}<p class="mb-0 small">{{ member.bio|truncatewords:16 }}</p>{% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="text-center mt-4">
+          <a href="{% url 'school:about' %}" class="btn btn-outline-primary">Meet Full Team <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Faculty Spotlight End -->
+
+  <!-- 5. Admissions Process Start -->
+  {% if admission_steps %}
+    <div class="container-fluid py-5" id="admissions-overview">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-graduation-cap"></i> {{ home_content.admissions_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.admissions_title }}</h2>
+          <p>{{ home_content.admissions_subtitle }}</p>
+        </div>
+
+        <div class="row g-4">
+          {% for step in admission_steps %}
+            <div class="col-md-6 col-lg-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="feature-item bg-white border rounded h-100 p-4">
+                <div class="btn-square text-dark fw-bold mb-3">{{ step.step_number }}</div>
+                <h5>{{ step.title }}</h5>
+                <p class="mb-0 small">{{ step.description }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="text-center mt-4">
+          <a href="{% url 'school:admissions' %}#apply" class="btn btn-primary">
+            Apply for Admission <i class="fa-solid fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Admissions Process End -->
+
+  <!-- 6. FAQs Start -->
+  {% if home_faqs %}
+    <div class="container-fluid bg-white py-5" id="faq">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-question-circle"></i> {{ home_content.faq_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.faq_title }}</h2>
+          <p>{{ home_content.faq_subtitle }}</p>
+        </div>
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="accordion" id="homeFaqAccordion">
+              {% for faq in home_faqs %}
+                <div class="accordion-item border rounded mb-3 wow fadeInUp" data-wow-delay="0.1s">
+                  <div class="accordion-header">
+                    <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#homeFaq{{ forloop.counter }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="homeFaq{{ forloop.counter }}">
+                      <h5 class="mb-0">{{ faq.question }}</h5>
+                    </button>
+                  </div>
+                  <div id="homeFaq{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#homeFaqAccordion">
+                    <div class="accordion-body">
+                      {{ faq.answer|linebreaksbr }}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- FAQs End -->
+
+  <!-- 8. Principal's Welcome Spotlight Start -->
+  <div class="container-fluid py-5" id="principal-message">
+    <div class="container py-5">
+      <div class="bg-white border rounded p-4 p-md-5 wow fadeInUp" data-wow-delay="0.1s">
+        <div class="row g-4 align-items-center">
+          <div class="col-md-4 text-center">
+            {% if about_content.principal_photo %}
+              <img src="{{ about_content.principal_photo.url }}" alt="{{ about_content.principal_name }}" class="img-fluid rounded" style="max-height: 280px; object-fit: cover;">
+            {% else %}
+              <div class="bg-primary text-white rounded d-flex align-items-center justify-content-center mx-auto" style="width: 190px; height: 190px; font-size: 4rem; font-weight: 800;">
+                {{ about_content.principal_name|slice:":1" }}
+              </div>
+            {% endif %}
+          </div>
+          <div class="col-md-8">
+            <p class="section-label fw-bold text-dark text-uppercase border rounded">
+              <i class="fa-solid fa-user-tie"></i> Leadership Message
+            </p>
+            <h2 class="display-4 mb-1">{{ about_content.principal_name }}</h2>
+            <p class="text-primary fw-bold mb-3">{{ about_content.principal_title }}</p>
+            <p class="fs-5 mb-4">{{ about_content.principal_message|linebreaksbr }}</p>
+            <a href="{% url 'school:about' %}" class="btn btn-outline-primary">
+              Read More About Us <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Principal's Welcome Spotlight End -->
+
+  <!-- 9. Co-Curricular Clubs & Athletics Start -->
+  {% if clubs %}
+    <div class="container-fluid bg-white py-5" id="clubs">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-futbol"></i> {{ home_content.clubs_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.clubs_title }}</h2>
+          <p>{{ home_content.clubs_subtitle }}</p>
+        </div>
+        <div class="row g-4">
+          {% for club in clubs %}
+            <div class="col-md-6 col-lg-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="feature-item bg-light border rounded h-100 p-4 d-flex flex-column">
+                <div class="btn-square text-dark mb-3"><i class="fa-solid fa-{{ club.icon_name }}"></i></div>
+                <span class="section-label fw-bold text-dark text-uppercase border rounded mb-2 align-self-start">{{ club.get_category_display }}</span>
+                <h4>{{ club.name }}</h4>
+                <p class="mb-3">{{ club.description }}</p>
+                <small class="text-primary fw-bold mt-auto"><i class="fa-regular fa-clock me-1"></i>{{ club.schedule }}</small>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Co-Curricular Clubs & Athletics End -->
+
+  <!-- 10. Daily School Schedule Start -->
+  {% if daily_schedule %}
+    <div class="container-fluid py-5" id="daily-schedule">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-regular fa-calendar-check"></i> {{ home_content.schedule_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.schedule_title }}</h2>
+          <p>{{ home_content.schedule_subtitle }}</p>
+        </div>
+        <div class="row justify-content-center">
+          <div class="col-lg-10">
+            <div class="d-flex flex-column gap-3">
+              {% for block in daily_schedule %}
+                <div class="feature-item bg-white border rounded p-4 h-auto wow fadeInUp" data-wow-delay="0.1s">
+                  <div class="row align-items-center g-3">
+                    <div class="col-md-3">
+                      <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ block.time_range }}</span>
+                    </div>
+                    <div class="col-md-6">
+                      <h5 class="mb-1">{{ block.activity }}</h5>
+                      {% if block.description %}<p class="mb-0 small text-muted">{{ block.description }}</p>{% endif %}
+                    </div>
+                    <div class="col-md-3 text-md-end">
+                      <span class="fw-bold text-primary">{{ block.division }}</span>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Daily School Schedule End -->
+
+  <!-- 11. Community & Accreditation Partners Start -->
+  {% if partners %}
+    <div class="container-fluid bg-white py-5" id="partners">
+      <div class="container py-5">
+        <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
+          <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <i class="fa-solid fa-handshake"></i> {{ home_content.partners_eyebrow }}
+          </p>
+          <h2 class="display-2">{{ home_content.partners_title }}</h2>
+          <p>{{ home_content.partners_subtitle }}</p>
+        </div>
+        <div class="row g-4">
+          {% for partner in partners %}
+            <div class="col-6 col-md-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="feature-item bg-light border rounded h-100 p-4 text-center d-flex flex-column justify-content-center align-items-center">
+                {% if partner.logo %}
+                  <img src="{{ partner.logo.url }}" alt="{{ partner.name }}" class="img-fluid mb-3" style="max-height: 56px; object-fit: contain;">
+                {% else %}
+                  <div class="btn-square text-dark mb-3"><i class="fa-solid fa-shield-halved"></i></div>
+                {% endif %}
+                <h5 class="mb-1">{{ partner.name }}</h5>
+                <small class="text-primary fw-bold">{{ partner.category }}</small>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  <!-- Community & Accreditation Partners End -->
+
+  <!-- 12. Campus Visit & Quick Contact Start -->
+  <div class="container-fluid py-5" id="visit-campus">
+    <div class="container py-5">
+      <div class="bg-white border rounded p-4 p-md-5 wow fadeInUp" data-wow-delay="0.1s">
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-7">
+            <p class="section-label fw-bold text-dark text-uppercase border rounded">
+              <i class="fa-solid fa-map-location-dot"></i> {{ home_content.visit_eyebrow }}
+            </p>
+            <h2 class="display-3 mb-3">{{ home_content.visit_title }}</h2>
+            <p class="mb-4">{{ home_content.visit_subtitle }}</p>
+            <div class="d-flex flex-wrap gap-3">
+              <a href="{% url 'school:contact' %}" class="btn btn-primary">
+                Book a Campus Tour <i class="fa-solid fa-arrow-right ms-1"></i>
+              </a>
+              <a href="{% url 'school:admissions' %}#apply" class="btn btn-outline-primary">
+                Start Application
+              </a>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="contact-item bg-light border rounded p-4">
+              <div class="d-flex gap-3 mb-3">
+                <div class="btn-lg-square"><i class="fa-solid fa-location-dot"></i></div>
+                <div>
+                  <h6 class="mb-1">Campus Address</h6>
+                  <span>{{ site_settings.address }}</span>
+                </div>
+              </div>
+              <div class="d-flex gap-3 mb-3">
+                <div class="btn-lg-square"><i class="fa-solid fa-phone"></i></div>
+                <div>
+                  <h6 class="mb-1">Phone</h6>
+                  <span>{{ site_settings.phone }}</span>
+                </div>
+              </div>
+              <div class="d-flex gap-3">
+                <div class="btn-lg-square"><i class="fa-solid fa-clock"></i></div>
+                <div>
+                  <h6 class="mb-1">Office Hours</h6>
+                  <span>{{ site_settings.office_hours }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Campus Visit & Quick Contact End -->
+
+  <!-- 7. Newsletter Start -->
+  <div class="container-fluid newsletter py-5" id="newsletter">
+    <div class="container text-center py-5 wow fadeInUp" data-wow-delay="0.1s">
+      <p class="section-label fw-bold text-dark text-uppercase border rounded">
+        <i class="fa-solid fa-envelope"></i> {{ home_content.newsletter_eyebrow }}
+      </p>
+      <h2 class="display-2">{{ home_content.newsletter_title }}</h2>
+      <p class="mb-4">{{ home_content.newsletter_subtitle }}</p>
+      <form method="post" action="{% url 'school:home' %}#newsletter" class="newsletter-form rounded">
+        {% csrf_token %}
+        <input type="text" name="website" class="d-none" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="email" name="newsletter_email" required placeholder="Enter your email address">
+        <button type="submit" class="btn btn-primary">Subscribe <i class="fa-solid fa-arrow-right ms-1"></i></button>
+      </form>
+    </div>
+  </div>
+  <!-- Newsletter End -->
+{% endblock %}

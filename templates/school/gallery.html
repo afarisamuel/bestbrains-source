@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Gallery | {{ site_settings.school_name }}{% endblock %}
+
+{% block content %}
+  {% include "includes/page_header.html" %}
+
+  <div class="container-fluid py-5">
+    <div class="container py-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5">
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'school:gallery' %}" class="filter-pill-btn {% if not selected_category %}active{% endif %}">
+            All Photos
+          </a>
+          {% for cat in categories %}
+            <a href="?category={{ cat.slug }}" class="filter-pill-btn {% if selected_category == cat.slug %}active{% endif %}">
+              {{ cat.name }}
+            </a>
+          {% endfor %}
+        </div>
+        <span class="fw-bold text-muted">{{ page_obj.paginator.count }} item{{ page_obj.paginator.count|pluralize }}</span>
+      </div>
+
+      {% if gallery_items %}
+        <div class="row g-4">
+          {% for item in gallery_items %}
+            <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="course-item overflow-hidden bg-white border rounded h-100 d-flex flex-column">
+                {% if item.image %}
+                  <a class="gallery-item" style="min-height: 240px;" href="{{ item.image.url }}" data-lightbox="school-gallery" data-title="{{ item.title }} — {{ item.caption }}">
+                    <img class="img-fluid w-100" src="{{ item.image.url }}" alt="{{ item.title }}">
+                  </a>
+                {% else %}
+                  <a class="gallery-item" style="min-height: 240px;" href="{% static 'img/gallery-1.jpg' %}" data-lightbox="school-gallery" data-title="{{ item.title }}">
+                    <img class="img-fluid w-100" src="{% static 'img/gallery-1.jpg' %}" alt="{{ item.title }}">
+                  </a>
+                {% endif %}
+                <div class="p-4">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    {% if item.category %}
+                      <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ item.category.name }}</span>
+                    {% endif %}
+                    {% if item.taken_date %}
+                      <small class="text-muted">{{ item.taken_date|date:"M Y" }}</small>
+                    {% endif %}
+                  </div>
+                  <h4>{{ item.title }}</h4>
+                  {% if item.caption %}<p class="mb-0">{{ item.caption }}</p>{% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="bg-white border rounded p-5 text-center">
+          <p class="mb-0">No gallery photos found for this category yet.</p>
+        </div>
+      {% endif %}
+
+      {% if selected_category %}
+        {% include "includes/pagination.html" with query_prefix="category="|add:selected_category %}
+      {% else %}
+        {% include "includes/pagination.html" %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

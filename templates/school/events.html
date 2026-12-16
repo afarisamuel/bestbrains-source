@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Events | {{ site_settings.school_name }}{% endblock %}
+
+{% block content %}
+  {% include "includes/page_header.html" %}
+
+  <div class="container-fluid py-5">
+    <div class="container py-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5">
+        <div class="d-flex flex-wrap gap-2">
+          <a href="?timeframe=upcoming{% if selected_category %}&category={{ selected_category }}{% endif %}" class="filter-pill-btn {% if timeframe == 'upcoming' %}active{% endif %}">Upcoming</a>
+          <a href="?timeframe=past{% if selected_category %}&category={{ selected_category }}{% endif %}" class="filter-pill-btn {% if timeframe == 'past' %}active{% endif %}">Past</a>
+          <a href="?timeframe=all{% if selected_category %}&category={{ selected_category }}{% endif %}" class="filter-pill-btn {% if timeframe == 'all' %}active{% endif %}">All</a>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <a href="?timeframe={{ timeframe }}" class="filter-pill-btn {% if not selected_category %}active{% endif %}">All Categories</a>
+          {% for value, label in category_choices %}
+            <a href="?timeframe={{ timeframe }}&category={{ value }}" class="filter-pill-btn {% if selected_category == value %}active{% endif %}">
+              {{ label }}
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if events %}
+        <div class="row g-4">
+          {% for event in events %}
+            <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="course-item overflow-hidden bg-white border rounded h-100 d-flex flex-column">
+                {% if event.image %}
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{{ event.image.url }}" alt="{{ event.title }}">
+                {% else %}
+                  <img class="img-fluid w-100" style="height: 220px; object-fit: cover;" src="{% static 'img/courses-2.jpg' %}" alt="{{ event.title }}">
+                {% endif %}
+                <div class="p-4 d-flex flex-column flex-grow-1">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ event.get_category_display }}</span>
+                    <span class="fw-bold text-primary">{{ event.event_date|date:"M d, Y" }}</span>
+                  </div>
+                  <h3><a href="{{ event.get_absolute_url }}" class="text-dark">{{ event.title }}</a></h3>
+                  <p>{{ event.summary }}</p>
+                  <div class="mt-auto pt-3 d-flex justify-content-between align-items-center">
+                    <small class="text-muted"><i class="fa-solid fa-location-dot text-primary me-1"></i>{{ event.location }}</small>
+                    <a href="{{ event.get_absolute_url }}" class="btn btn-sm btn-outline-primary py-2 px-3">
+                      Details <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="bg-white border rounded p-5 text-center">
+          <p class="mb-0">No events match the selected filter.</p>
+        </div>
+      {% endif %}
+
+      {% include "includes/pagination.html" with query_prefix="timeframe="|add:timeframe %}
+    </div>
+  </div>
+{% endblock %}
