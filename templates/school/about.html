@@ -6,43 +6,70 @@
 {% block content %}
   {% include "includes/page_header.html" %}
 
-  <!-- Story & Mission/Vision -->
+  <!-- Heritage & Story -->
   <div class="container-fluid bg-white py-5">
-    <div class="container py-5">
+    <div class="container py-4">
       <div class="row g-5 align-items-center mb-5">
         <div class="col-lg-5 wow fadeInUp" data-wow-delay="0.1s">
-          <div class="position-relative h-100" style="min-height: 380px;">
+          <div class="position-relative rounded-4 overflow-hidden shadow-sm" style="min-height: 380px;">
             {% if about_content.story_image %}
-              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{{ about_content.story_image.url }}" alt="{{ about_content.story_title }}" loading="lazy" decoding="async">
+              <img class="position-absolute w-100 h-100" style="object-fit: cover;" src="{{ about_content.story_image.url }}" alt="{{ about_content.story_title }}" loading="lazy" decoding="async">
             {% else %}
-              <img class="position-absolute w-100 h-100 rounded" style="object-fit: cover;" src="{% static 'img/about.jpg' %}" alt="{{ about_content.story_title }}" loading="lazy" decoding="async">
+              <img class="position-absolute w-100 h-100" style="object-fit: cover;" src="{% static 'img/about.jpg' %}" alt="{{ about_content.story_title }}" loading="lazy" decoding="async">
             {% endif %}
+            <div class="event-date-chip">
+              <span class="month">Founded</span>
+              <span class="day">{{ about_content.founded_year }}</span>
+            </div>
           </div>
         </div>
         <div class="col-lg-7 wow fadeInUp" data-wow-delay="0.2s">
-          <div class="bg-light rounded p-4 p-sm-5">
-            <p class="section-label fw-bold text-dark text-uppercase border rounded">
-              <i class="fa-solid fa-landmark"></i> {{ about_content.story_eyebrow }} • Est. {{ about_content.founded_year }}
-            </p>
-            <h2 class="display-4 mb-3">{{ about_content.story_title }}</h2>
-            <p class="mb-0">{{ about_content.story_body|linebreaksbr }}</p>
+          <p class="section-label fw-bold text-dark text-uppercase border rounded mb-3">
+            <i class="fa-solid fa-landmark"></i> {{ about_content.story_eyebrow }}
+          </p>
+          <h2 class="display-4 mb-3">{{ about_content.story_title }}</h2>
+          <p class="fs-5 text-muted mb-4">{{ about_content.story_body|linebreaksbr }}</p>
+
+          <div class="d-flex flex-wrap gap-2">
+            <a href="#mission" class="filter-pill-btn">Mission &amp; Vision</a>
+            <a href="#leadership" class="filter-pill-btn">Principal's Message</a>
+            {% if core_values %}<a href="#values" class="filter-pill-btn">Core Values</a>{% endif %}
+            {% if leadership_team or faculty_team %}<a href="#team" class="filter-pill-btn active">Our Team</a>{% endif %}
           </div>
         </div>
       </div>
 
-      <div class="row g-4">
+      {% if stats %}
+        <div class="row g-3 mb-5">
+          {% for stat in stats %}
+            <div class="col-6 col-lg-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="bg-light text-center border rounded-4 h-100 p-4">
+                <h2 class="display-5 text-primary fw-bold mb-1">{{ stat.value }}</h2>
+                <span class="fw-bold text-dark small text-uppercase">{{ stat.label }}</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <!-- Mission & Vision -->
+      <div class="row g-4" id="mission">
         <div class="col-md-6 wow fadeInUp" data-wow-delay="0.1s">
-          <div class="feature-item bg-light border rounded h-100 p-4">
-            <div class="btn-square text-dark mb-3"><i class="fa-solid fa-bullseye"></i></div>
-            <h3>{{ about_content.mission_title }}</h3>
-            <p class="mb-0">{{ about_content.mission_text|linebreaksbr }}</p>
+          <div class="notice-card notice-important h-100 p-4 p-md-5">
+            <div class="detail-meta-icon mb-3" style="width: 48px; height: 48px; font-size: 1.2rem;">
+              <i class="fa-solid fa-bullseye"></i>
+            </div>
+            <h3 class="mb-3">{{ about_content.mission_title }}</h3>
+            <p class="mb-0 text-muted fs-5">{{ about_content.mission_text|linebreaksbr }}</p>
           </div>
         </div>
         <div class="col-md-6 wow fadeInUp" data-wow-delay="0.2s">
-          <div class="feature-item bg-light border rounded h-100 p-4">
-            <div class="btn-square text-dark mb-3"><i class="fa-solid fa-eye"></i></div>
-            <h3>{{ about_content.vision_title }}</h3>
-            <p class="mb-0">{{ about_content.vision_text|linebreaksbr }}</p>
+          <div class="notice-card notice-general h-100 p-4 p-md-5">
+            <div class="detail-meta-icon mb-3" style="width: 48px; height: 48px; font-size: 1.2rem;">
+              <i class="fa-solid fa-eye"></i>
+            </div>
+            <h3 class="mb-3">{{ about_content.vision_title }}</h3>
+            <p class="mb-0 text-muted fs-5">{{ about_content.vision_text|linebreaksbr }}</p>
           </div>
         </div>
       </div>
@@ -50,26 +77,34 @@
   </div>
 
   <!-- Principal's Message -->
-  <div class="container-fluid py-5">
-    <div class="container py-5">
-      <div class="bg-white border rounded p-4 p-md-5 wow fadeInUp" data-wow-delay="0.1s">
+  <div class="container-fluid bg-light py-5" id="leadership">
+    <div class="container py-4">
+      <div class="bg-white border rounded-4 shadow-sm p-4 p-md-5 wow fadeInUp" data-wow-delay="0.1s">
         <div class="row g-4 align-items-center">
           <div class="col-md-4 text-center">
             {% if about_content.principal_photo %}
-              <img src="{{ about_content.principal_photo.url }}" alt="{{ about_content.principal_name }}" class="img-fluid rounded" style="max-height: 300px; object-fit: cover;" loading="lazy" decoding="async">
+              <img src="{{ about_content.principal_photo.url }}" alt="{{ about_content.principal_name }}" class="img-fluid rounded-4 shadow-sm" style="max-height: 300px; object-fit: cover;" loading="lazy" decoding="async">
             {% else %}
-              <div class="bg-primary text-dark rounded d-flex align-items-center justify-content-center mx-auto" style="width: 200px; height: 200px; font-size: 4rem; font-weight: 800;">
+              <div class="bg-primary text-white rounded-4 d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 200px; height: 200px; font-size: 4rem; font-weight: 800;">
                 {{ about_content.principal_name|slice:":1" }}
               </div>
             {% endif %}
           </div>
           <div class="col-md-8">
-            <p class="section-label fw-bold text-dark text-uppercase border rounded">
+            <p class="section-label fw-bold text-dark text-uppercase border rounded mb-2">
               <i class="fa-solid fa-user-tie"></i> Message from Leadership
             </p>
-            <h2 class="display-4 mb-1">{{ about_content.principal_name }}</h2>
+            <h2 class="display-5 mb-1">{{ about_content.principal_name }}</h2>
             <p class="text-primary fw-bold mb-3">{{ about_content.principal_title }}</p>
-            <p class="fs-5 mb-0">{{ about_content.principal_message|linebreaksbr }}</p>
+            <p class="fs-5 text-muted mb-4">{{ about_content.principal_message|linebreaksbr }}</p>
+            <div class="d-flex flex-wrap gap-3">
+              <a href="{% url 'school:admissions' %}" class="btn btn-primary">
+                Explore Admissions <i class="fa-solid fa-arrow-right ms-1"></i>
+              </a>
+              <a href="{% url 'school:contact' %}" class="btn btn-outline-primary">
+                Contact Our Office
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -78,21 +113,23 @@
 
   <!-- Core Values -->
   {% if core_values %}
-    <div class="container-fluid bg-white py-5">
-      <div class="container py-5">
+    <div class="container-fluid bg-white py-5" id="values">
+      <div class="container py-4">
         <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
           <p class="section-label fw-bold text-dark text-uppercase border rounded">
             <i class="fa-solid fa-compass"></i> {{ about_content.values_eyebrow }}
           </p>
-          <h2 class="display-2">{{ about_content.values_title }}</h2>
+          <h2 class="display-3">{{ about_content.values_title }}</h2>
         </div>
         <div class="row g-4">
           {% for value in core_values %}
             <div class="col-md-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
-              <div class="feature-item bg-light border rounded h-100 p-4">
-                <div class="btn-square text-dark mb-3"><i class="fa-solid fa-star"></i></div>
-                <h3>{{ value.title }}</h3>
-                <p class="mb-0">{{ value.description }}</p>
+              <div class="feature-item bg-light border rounded-4 h-100 p-4">
+                <div class="detail-meta-icon mb-3" style="width: 48px; height: 48px; font-size: 1.2rem;">
+                  <i class="fa-solid fa-star"></i>
+                </div>
+                <h4 class="mb-2">{{ value.title }}</h4>
+                <p class="mb-0 text-muted">{{ value.description }}</p>
               </div>
             </div>
           {% endfor %}
@@ -103,34 +140,38 @@
 
   <!-- Leadership & Faculty -->
   {% if leadership_team or faculty_team %}
-    <div class="container-fluid py-5">
-      <div class="container py-5">
+    <div class="container-fluid bg-light py-5" id="team">
+      <div class="container py-4">
         <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.1s">
           <p class="section-label fw-bold text-dark text-uppercase border rounded">
             <i class="fa-solid fa-chalkboard-user"></i> {{ about_content.staff_eyebrow }}
           </p>
-          <h2 class="display-2">{{ about_content.staff_title }}</h2>
-          <p>{{ about_content.staff_subtitle }}</p>
+          <h2 class="display-3">{{ about_content.staff_title }}</h2>
+          <p class="text-muted">{{ about_content.staff_subtitle }}</p>
         </div>
 
         {% if leadership_team %}
-          <h3 class="mb-4">School Leadership</h3>
+          <h3 class="mb-4"><i class="fa-solid fa-award text-primary me-2"></i>School Leadership</h3>
           <div class="row g-4 mb-5">
             {% for member in leadership_team %}
               <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
-                <div class="course-item overflow-hidden bg-white border rounded h-100">
+                <div class="course-item overflow-hidden bg-white border rounded-4 h-100 d-flex flex-column shadow-sm">
                   {% if member.photo %}
-                    <img class="img-fluid w-100" style="height: 240px; object-fit: cover;" src="{{ member.photo.url }}" alt="{{ member.name }}" loading="lazy" decoding="async">
+                    <img class="img-fluid w-100" style="height: 250px; object-fit: cover;" src="{{ member.photo.url }}" alt="{{ member.name }}" loading="lazy" decoding="async">
                   {% else %}
-                    <div class="bg-light d-flex align-items-center justify-content-center" style="height: 160px;">
-                      <span class="display-4 text-primary fw-bold">{{ member.name|slice:":1" }}</span>
+                    <div class="bg-light d-flex align-items-center justify-content-center" style="height: 180px;">
+                      <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 84px; height: 84px; font-size: 2rem; font-weight: 800;">
+                        {{ member.name|slice:":1" }}
+                      </div>
                     </div>
                   {% endif %}
-                  <div class="p-4">
-                    <span class="section-label fw-bold text-dark text-uppercase border rounded mb-2">{{ member.role }}</span>
-                    <h4>{{ member.name }}</h4>
-                    {% if member.bio %}<p class="mb-3">{{ member.bio }}</p>{% endif %}
-                    <a href="{{ member.get_absolute_url }}" class="fw-bold text-primary">View profile <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                  <div class="p-4 d-flex flex-column flex-grow-1">
+                    <span class="section-label fw-bold text-dark text-uppercase border rounded mb-2 align-self-start">{{ member.role }}</span>
+                    <h4 class="mb-2">{{ member.name }}</h4>
+                    {% if member.bio %}<p class="mb-3 text-muted">{{ member.bio }}</p>{% endif %}
+                    <a href="{{ member.get_absolute_url }}" class="fw-bold text-primary text-decoration-none mt-auto">
+                      View profile <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -139,17 +180,31 @@
         {% endif %}
 
         {% if faculty_team %}
-          <h3 class="mb-4">Faculty & Staff</h3>
+          <h3 class="mb-4"><i class="fa-solid fa-users text-primary me-2"></i>Faculty &amp; Staff</h3>
           <div class="row g-4">
             {% for member in faculty_team %}
               <div class="col-md-6 col-lg-3 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
-                <div class="feature-item bg-white border rounded h-100 p-4">
-                  <div class="btn-square text-dark mb-3"><i class="fa-solid fa-user-graduate"></i></div>
-                  <h5>{{ member.name }}</h5>
-                  <p class="text-primary fw-bold mb-1">{{ member.role }}</p>
-                  {% if member.department %}<small class="text-muted d-block mb-2">{{ member.department }}</small>{% endif %}
-                  {% if member.bio %}<p class="mb-3 small">{{ member.bio }}</p>{% endif %}
-                  <a href="{{ member.get_absolute_url }}" class="small fw-bold text-primary">View profile <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                <div class="feature-item bg-white border rounded-4 h-100 p-4 d-flex flex-column">
+                  <div class="d-flex align-items-center gap-3 mb-3">
+                    {% if member.photo %}
+                      <img src="{{ member.photo.url }}" alt="{{ member.name }}" class="rounded-circle" style="width: 52px; height: 52px; object-fit: cover;">
+                    {% else %}
+                      <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 52px; height: 52px; font-weight: 800;">
+                        {{ member.name|slice:":1" }}
+                      </div>
+                    {% endif %}
+                    <div>
+                      <h6 class="mb-0">{{ member.name }}</h6>
+                      <small class="text-primary fw-bold">{{ member.role }}</small>
+                    </div>
+                  </div>
+                  {% if member.department %}
+                    <span class="badge bg-light text-dark border align-self-start mb-2">{{ member.department }}</span>
+                  {% endif %}
+                  {% if member.bio %}<p class="mb-3 small text-muted">{{ member.bio }}</p>{% endif %}
+                  <a href="{{ member.get_absolute_url }}" class="small fw-bold text-primary text-decoration-none mt-auto">
+                    View profile <i class="fa-solid fa-arrow-right ms-1"></i>
+                  </a>
                 </div>
               </div>
             {% endfor %}

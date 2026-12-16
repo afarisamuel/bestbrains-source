@@ -11,61 +11,174 @@
       <div class="row justify-content-center text-center">
         <div class="col-lg-8">
           <p class="section-label fw-bold text-white text-uppercase border rounded mb-3">
-            <i class="fa-solid fa-magnifying-glass"></i> Admissions Tracker
+            <i class="fa-solid fa-magnifying-glass"></i> {{ admission_content.status_eyebrow }}
           </p>
-          <h1 class="display-2 mb-3">Check Application Status</h1>
-          <p class="fs-5 mb-0 text-white-50">Enter your application reference code and parent email address.</p>
+          <h1 class="display-2 mb-3">{{ admission_content.status_title }}</h1>
+          <p class="fs-5 mb-0 text-white-50">{{ admission_content.status_subtitle }}</p>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="container-fluid bg-white py-5">
-    <div class="container py-5">
-      <div class="row justify-content-center">
-        <div class="col-lg-6">
-          <div class="contact-item bg-light border rounded p-4 p-md-5 mb-4">
-            <form method="post" novalidate>
-              {% csrf_token %}
-              <div class="mb-3">
-                <label class="form-label fw-bold text-dark" for="{{ form.reference_code.id_for_label }}">Reference Code *</label>
-                {{ form.reference_code }}
-                {% if form.reference_code.errors %}<div class="text-danger small mt-1">{{ form.reference_code.errors|join:", " }}</div>{% endif %}
-              </div>
-              <div class="mb-4">
-                <label class="form-label fw-bold text-dark" for="{{ form.parent_email.id_for_label }}">Parent Email *</label>
-                {{ form.parent_email }}
-                {% if form.parent_email.errors %}<div class="text-danger small mt-1">{{ form.parent_email.errors|join:", " }}</div>{% endif %}
-              </div>
-              <div class="d-flex flex-wrap gap-3">
-                <button type="submit" class="btn btn-primary">Check Status <i class="fa-solid fa-arrow-right ms-1"></i></button>
-                <a href="{% url 'school:admissions' %}" class="btn btn-outline-primary">Back to Admissions</a>
-              </div>
-            </form>
-          </div>
+  <div class="container-fluid bg-light py-5">
+    <div class="container py-4">
+      <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a href="{% url 'school:home' %}">Home</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'school:admissions' %}">Admissions</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Application Status</li>
+        </ol>
+      </nav>
 
+      <div class="row g-4 align-items-start">
+        <!-- Lookup Form -->
+        <div class="col-lg-5 wow fadeInUp" data-wow-delay="0.1s">
+          <div class="event-info-card">
+            <div class="event-info-card-header">
+              <h5 class="text-white mb-0"><i class="fa-solid fa-magnifying-glass me-2"></i>Track Your Application</h5>
+            </div>
+            <div class="p-4 p-md-4">
+              <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                  <label class="form-label fw-bold text-dark" for="{{ form.reference_code.id_for_label }}">Reference Code <span class="text-danger">*</span></label>
+                  {{ form.reference_code }}
+                  {% if form.reference_code.errors %}<div class="text-danger small mt-1">{{ form.reference_code.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="mb-4">
+                  <label class="form-label fw-bold text-dark" for="{{ form.parent_email.id_for_label }}">Parent Email <span class="text-danger">*</span></label>
+                  {{ form.parent_email }}
+                  {% if form.parent_email.errors %}<div class="text-danger small mt-1">{{ form.parent_email.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="d-grid gap-2">
+                  <button type="submit" class="btn btn-primary py-2">
+                    Check Status <i class="fa-solid fa-arrow-right ms-1"></i>
+                  </button>
+                  <a href="{% url 'school:admissions' %}" class="btn btn-outline-primary py-2">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back to Admissions
+                  </a>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Result or Helpful Guide -->
+        <div class="col-lg-7 wow fadeInUp" data-wow-delay="0.2s">
           {% if application %}
-            <div class="bg-white border border-2 border-primary rounded p-4 p-md-5">
-              <span class="section-label fw-bold text-dark text-uppercase border rounded mb-3">{{ application.reference_code }}</span>
-              <h3 class="mb-2">{{ application.student_first_name }} {{ application.student_last_name }}</h3>
-              <p class="mb-2"><strong>Applying Grade:</strong> {{ application.get_applying_grade_display }}</p>
-              <p class="mb-2"><strong>Submitted:</strong> {{ application.submitted_at|date:"M d, Y" }}</p>
-              {% if application.sms_enrollment_num %}
-                <p class="mb-2"><strong>Student Enrollment #:</strong> <span class="text-primary fw-bold">{{ application.sms_enrollment_num }}</span></p>
-              {% endif %}
-              {% if application.payment %}
-                <p class="mb-2"><strong>Application Fee:</strong>
-                  {% if application.payment.is_paid %}
-                    <span class="badge bg-success">Paid</span>
-                  {% else %}
-                    <span class="badge bg-secondary">{{ application.payment.get_status_display }}</span>
-                  {% endif %}
-                </p>
-              {% endif %}
-              <p class="mb-0">
-                <strong>Current Status:</strong>
-                <span class="badge bg-primary text-dark fs-6 ms-1">{{ application.get_status_display }}</span>
+            <div class="bg-white border rounded-4 shadow-sm p-4 p-md-5">
+              <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-4 mb-4 border-bottom">
+                <div>
+                  <span class="section-label fw-bold text-dark text-uppercase border rounded mb-2">{{ application.reference_code }}</span>
+                  <h2 class="mb-1">{{ application.student_first_name }} {{ application.student_last_name }}</h2>
+                  <p class="text-muted mb-0">Submitted on {{ application.submitted_at|date:"F j, Y" }}</p>
+                </div>
+                <span class="badge bg-primary text-white fs-6 px-3 py-2 rounded-pill">
+                  {{ application.get_status_display }}
+                </span>
+              </div>
+
+              <!-- Visual Progress Steps -->
+              <div class="row g-2 mb-4 text-center">
+                <div class="col-3">
+                  <div class="p-2 rounded-3 border {% if application.status == 'submitted' or application.status == 'review' or application.status == 'interview' or application.status == 'accepted' %}bg-primary text-white border-primary{% else %}bg-light text-muted{% endif %}">
+                    <i class="fa-solid fa-paper-plane d-block mb-1"></i>
+                    <small class="fw-bold d-block">Submitted</small>
+                  </div>
+                </div>
+                <div class="col-3">
+                  <div class="p-2 rounded-3 border {% if application.status == 'review' or application.status == 'interview' or application.status == 'accepted' %}bg-primary text-white border-primary{% else %}bg-light text-muted{% endif %}">
+                    <i class="fa-solid fa-file-circle-check d-block mb-1"></i>
+                    <small class="fw-bold d-block">Review</small>
+                  </div>
+                </div>
+                <div class="col-3">
+                  <div class="p-2 rounded-3 border {% if application.status == 'interview' or application.status == 'accepted' %}bg-primary text-white border-primary{% else %}bg-light text-muted{% endif %}">
+                    <i class="fa-solid fa-comments d-block mb-1"></i>
+                    <small class="fw-bold d-block">Interview</small>
+                  </div>
+                </div>
+                <div class="col-3">
+                  <div class="p-2 rounded-3 border {% if application.status == 'accepted' %}bg-success text-white border-success{% elif application.status == 'waitlisted' %}bg-warning text-dark border-warning{% else %}bg-light text-muted{% endif %}">
+                    <i class="fa-solid fa-graduation-cap d-block mb-1"></i>
+                    <small class="fw-bold d-block">{% if application.status == 'waitlisted' %}Waitlisted{% else %}Decision{% endif %}</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Structured Details -->
+              <div class="detail-meta-grid mb-0">
+                <div class="detail-meta-item">
+                  <div class="detail-meta-icon"><i class="fa-solid fa-layer-group"></i></div>
+                  <div>
+                    <small class="text-muted d-block">Applying Grade</small>
+                    <strong class="text-dark">{{ application.get_applying_grade_display }}</strong>
+                  </div>
+                </div>
+                {% if application.sms_enrollment_num %}
+                  <div class="detail-meta-item">
+                    <div class="detail-meta-icon"><i class="fa-solid fa-id-card"></i></div>
+                    <div>
+                      <small class="text-muted d-block">Student Enrollment #</small>
+                      <strong class="text-primary">{{ application.sms_enrollment_num }}</strong>
+                    </div>
+                  </div>
+                {% endif %}
+                {% if application.payment %}
+                  <div class="detail-meta-item">
+                    <div class="detail-meta-icon"><i class="fa-solid fa-credit-card"></i></div>
+                    <div>
+                      <small class="text-muted d-block">Application Fee</small>
+                      {% if application.payment.is_paid %}
+                        <span class="badge bg-success text-white">Paid</span>
+                      {% else %}
+                        <span class="badge bg-secondary text-white">{{ application.payment.get_status_display }}</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          {% else %}
+            <div class="bg-white border rounded-4 shadow-sm p-4 p-md-5">
+              <span class="section-label fw-bold text-dark text-uppercase border rounded mb-3">
+                <i class="fa-solid fa-circle-info"></i> How It Works
+              </span>
+              <h3 class="mb-3">{{ admission_content.status_guide_title }}</h3>
+              <p class="text-muted mb-4">
+                {{ admission_content.status_guide_body|linebreaksbr }}
               </p>
+
+              <div class="d-flex flex-column gap-3 mb-4">
+                <div class="detail-meta-item">
+                  <div class="detail-meta-icon"><i class="fa-solid fa-1"></i></div>
+                  <div>
+                    <strong class="text-dark d-block">Submitted &amp; Under Review</strong>
+                    <small class="text-muted">Our admissions team verifies student details and attached documents.</small>
+                  </div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-icon"><i class="fa-solid fa-2"></i></div>
+                  <div>
+                    <strong class="text-dark d-block">Interview Scheduled</strong>
+                    <small class="text-muted">We invite your family for a campus tour and student readiness conversation.</small>
+                  </div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-icon"><i class="fa-solid fa-3"></i></div>
+                  <div>
+                    <strong class="text-dark d-block">Accepted &amp; Enrolled</strong>
+                    <small class="text-muted">Once accepted, your official Student Enrollment # appears right here.</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-3 border-top d-flex flex-wrap gap-3 align-items-center justify-content-between">
+                <small class="text-muted">Need help locating your code?</small>
+                <a href="{% url 'school:contact' %}" class="btn btn-sm btn-outline-primary">
+                  Contact Admissions <i class="fa-solid fa-arrow-right ms-1"></i>
+                </a>
+              </div>
             </div>
           {% endif %}
         </div>

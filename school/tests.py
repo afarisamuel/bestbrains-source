@@ -737,3 +737,17 @@ class PaymentTests(TestCase):
         self.assertContains(response, application.reference_code)
         self.assertNotContains(response, "Application fee</h3>")
 
+    def test_unfold_admin_dashboard_kpis(self):
+        from django.contrib.auth.models import User
+
+        admin_user = User.objects.create_superuser(
+            username="unfoldadmin", email="admin@bestbrains.edu", password="Password123!"
+        )
+        self.client.force_login(admin_user)
+        response = self.client.get("/admin/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "New applications")
+        self.assertContains(response, "Unread inquiries")
+        self.assertContains(response, "Upcoming Events")
+        self.assertContains(response, "Newsletter Subscribers")
+

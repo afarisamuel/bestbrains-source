@@ -7,9 +7,11 @@
   {% include "includes/page_header.html" %}
 
   <div class="container-fluid py-5">
-    <div class="container py-5">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5">
-        <div class="d-flex flex-wrap gap-2">
+    <div class="container py-4">
+      <!-- Filter Toolbar -->
+      <div class="filter-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="small fw-bold text-uppercase text-muted me-1">Album:</span>
           <a href="{% url 'school:gallery' %}" class="filter-pill-btn {% if not selected_category %}active{% endif %}">
             All Photos
           </a>
@@ -19,43 +21,98 @@
             </a>
           {% endfor %}
         </div>
-        <span class="fw-bold text-muted">{{ page_obj.paginator.count }} item{{ page_obj.paginator.count|pluralize }}</span>
+        <span class="badge bg-primary text-white px-3 py-2 rounded-pill">
+          <i class="fa-regular fa-images me-1"></i>{{ page_obj.paginator.count }} Photo{{ page_obj.paginator.count|pluralize }}
+        </span>
       </div>
 
       {% if gallery_items %}
-        <div class="row g-4">
-          {% for item in gallery_items %}
-            <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
-              <div class="course-item overflow-hidden bg-white border rounded h-100 d-flex flex-column">
-                {% if item.image %}
-                  <a class="gallery-item" style="min-height: 240px;" href="{{ item.image.url }}" data-lightbox="school-gallery" data-title="{{ item.title }} — {{ item.caption }}">
-                    {% thumbnail_url item.image 600 as thumb_url %}
-                    <img class="img-fluid w-100" src="{{ thumb_url }}" alt="{{ item.title }}{% if item.caption %} — {{ item.caption|truncatechars:80 }}{% endif %}" loading="lazy" decoding="async">
-                  </a>
-                {% else %}
-                  <a class="gallery-item" style="min-height: 240px;" href="{% static 'img/gallery-1.jpg' %}" data-lightbox="school-gallery" data-title="{{ item.title }}">
-                    <img class="img-fluid w-100" src="{% static 'img/gallery-1.jpg' %}" alt="{{ item.title }}{% if item.caption %} — {{ item.caption|truncatechars:80 }}{% endif %}" loading="lazy" decoding="async">
-                  </a>
-                {% endif %}
-                <div class="p-4">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    {% if item.category %}
-                      <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ item.category.name }}</span>
+        {% for item in gallery_items %}
+          {% if forloop.first and page_obj.number == 1 %}
+            <!-- Featured Gallery Moment -->
+            <div class="featured-event-card mb-5 wow fadeInUp" data-wow-delay="0.1s">
+              <div class="row g-0">
+                <div class="col-lg-7">
+                  {% if item.image %}
+                    {% thumbnail_url item.image 900 as feat_thumb_url %}
+                    <a class="gallery-showcase-media featured-event-media" style="height: 100%; min-height: 360px;" href="{{ item.image.url }}" data-lightbox="school-gallery" data-title="{{ item.title }}{% if item.caption %} — {{ item.caption }}{% endif %}">
+                      <img src="{{ feat_thumb_url }}" alt="{{ item.title }}{% if item.caption %} — {{ item.caption|truncatechars:80 }}{% endif %}" loading="lazy" decoding="async">
+                      {% if item.category %}
+                        <span class="gallery-overlay-pill">{{ item.category.name }}</span>
+                      {% endif %}
+                    </a>
+                  {% else %}
+                    <a class="gallery-showcase-media featured-event-media" style="height: 100%; min-height: 360px;" href="{% static 'img/gallery-1.jpg' %}" data-lightbox="school-gallery" data-title="{{ item.title }}">
+                      <img src="{% static 'img/gallery-1.jpg' %}" alt="{{ item.title }}{% if item.caption %} — {{ item.caption|truncatechars:80 }}{% endif %}" loading="lazy" decoding="async">
+                      {% if item.category %}
+                        <span class="gallery-overlay-pill">{{ item.category.name }}</span>
+                      {% endif %}
+                    </a>
+                  {% endif %}
+                </div>
+                <div class="col-lg-5">
+                  <div class="p-4 p-md-5 d-flex flex-column h-100 justify-content-center">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                      <span class="badge bg-primary text-white text-uppercase px-3 py-2">Featured Moment</span>
+                      {% if item.taken_date %}
+                        <small class="text-muted fw-bold"><i class="fa-regular fa-calendar text-primary me-1"></i>{{ item.taken_date|date:"M Y" }}</small>
+                      {% endif %}
+                    </div>
+                    <h2 class="display-6 mb-3">{{ item.title }}</h2>
+                    {% if item.caption %}
+                      <p class="fs-5 text-muted mb-4">{{ item.caption }}</p>
                     {% endif %}
-                    {% if item.taken_date %}
-                      <small class="text-muted">{{ item.taken_date|date:"M Y" }}</small>
-                    {% endif %}
+                    <div>
+                      <a href="{% if item.image %}{{ item.image.url }}{% else %}{% static 'img/gallery-1.jpg' %}{% endif %}" data-lightbox="school-gallery" data-title="{{ item.title }}" class="btn btn-primary">
+                        <i class="fa-solid fa-expand me-1"></i> View Full Size
+                      </a>
+                    </div>
                   </div>
-                  <h4>{{ item.title }}</h4>
-                  {% if item.caption %}<p class="mb-0">{{ item.caption }}</p>{% endif %}
                 </div>
               </div>
             </div>
-          {% endfor %}
-        </div>
+            <div class="row g-4">
+          {% else %}
+            {% if forloop.first %}<div class="row g-4">{% endif %}
+            {% cycle 'img/gallery-2.jpg' 'img/gallery-3.jpg' 'img/courses-1.jpg' 'img/courses-2.jpg' 'img/gallery-1.jpg' as fallback_img silent %}
+            <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter }}s">
+              <div class="gallery-showcase-card h-100 d-flex flex-column">
+                {% if item.image %}
+                  {% thumbnail_url item.image 600 as thumb_url %}
+                  <a class="gallery-showcase-media" href="{{ item.image.url }}" data-lightbox="school-gallery" data-title="{{ item.title }}{% if item.caption %} — {{ item.caption }}{% endif %}">
+                    <img src="{{ thumb_url }}" alt="{{ item.title }}{% if item.caption %} — {{ item.caption|truncatechars:80 }}{% endif %}" loading="lazy" decoding="async">
+                    {% if item.category %}
+                      <span class="gallery-overlay-pill">{{ item.category.name }}</span>
+                    {% endif %}
+                  </a>
+                {% else %}
+                  <a class="gallery-showcase-media" href="{% static fallback_img %}" data-lightbox="school-gallery" data-title="{{ item.title }}">
+                    <img src="{% static fallback_img %}" alt="{{ item.title }}{% if item.caption %} — {{ item.caption|truncatechars:80 }}{% endif %}" loading="lazy" decoding="async">
+                    {% if item.category %}
+                      <span class="gallery-overlay-pill">{{ item.category.name }}</span>
+                    {% endif %}
+                  </a>
+                {% endif %}
+                <div class="p-4 d-flex flex-column flex-grow-1">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="mb-0 text-dark">{{ item.title }}</h5>
+                    {% if item.taken_date %}
+                      <small class="text-primary fw-bold flex-shrink-0 ms-2">{{ item.taken_date|date:"M Y" }}</small>
+                    {% endif %}
+                  </div>
+                  {% if item.caption %}<p class="mb-0 text-muted small">{{ item.caption }}</p>{% endif %}
+                </div>
+              </div>
+            </div>
+          {% endif %}
+          {% if forloop.last %}</div>{% endif %}
+        {% endfor %}
       {% else %}
-        <div class="bg-white border rounded p-5 text-center">
-          <p class="mb-0">No gallery photos found for this category yet.</p>
+        <div class="bg-white border rounded-4 p-5 text-center">
+          <i class="fa-regular fa-images display-4 text-primary mb-3 d-block"></i>
+          <h4 class="mb-2">No Photos Yet</h4>
+          <p class="mb-3 text-muted">No gallery photos found for this album yet.</p>
+          <a href="{% url 'school:gallery' %}" class="btn btn-outline-primary">View All Photos</a>
         </div>
       {% endif %}
 

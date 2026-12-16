@@ -10,6 +10,7 @@ requires-python = ">=3.14"
 dependencies = [
     "django>=6.1.4",
     "django-ratelimit>=4.1",
+    "django-unfold>=0.112.0",
     "gunicorn>=27.0.1",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.2",

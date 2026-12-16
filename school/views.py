@@ -551,6 +551,7 @@ def admission_status(request):
         request,
         "school/admission_status.html",
         {
+            "admission_content": AdmissionPageContent.load(),
             "form": form,
             "application": application,
             "searched": searched,

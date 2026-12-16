@@ -46,6 +46,9 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
 
 INSTALLED_APPS = [
+    "unfold",
+    "unfold.contrib.filters",
+    "unfold.contrib.forms",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -306,5 +309,226 @@ LOGGING = {
             "propagate": False,
         },
         "school": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+    },
+}
+
+
+# ---------------------------------------------------------------------------
+# Django Unfold Admin
+# ---------------------------------------------------------------------------
+
+UNFOLD = {
+    "SITE_TITLE": "Best Brains Admin",
+    "SITE_HEADER": "Best Brains Future Island Preparatory School",
+    "SITE_SUBHEADER": "School Website & Admissions CMS",
+    "SITE_URL": "/",
+    "DASHBOARD_CALLBACK": "school.dashboard.dashboard_callback",
+    "SHOW_HISTORY": True,
+    "SHOW_VIEW_ON_SITE": True,
+    "COLORS": {
+        "primary": {
+            "50": "239 246 255",
+            "100": "219 234 254",
+            "200": "191 219 254",
+            "300": "147 197 253",
+            "400": "96 165 250",
+            "500": "59 130 246",
+            "600": "37 99 235",
+            "700": "29 78 216",
+            "800": "30 64 175",
+            "900": "30 58 138",
+            "950": "23 37 84",
+        },
+    },
+    "SIDEBAR": {
+        "show_search": True,
+        "show_all_applications": True,
+        "navigation": [
+            {
+                "title": "Admissions & Inquiries",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Applications",
+                        "icon": "school",
+                        "link": "/admin/school/admissionapplication/",
+                    },
+                    {
+                        "title": "Application Payments",
+                        "icon": "payments",
+                        "link": "/admin/school/applicationpayment/",
+                    },
+                    {
+                        "title": "Contact Messages",
+                        "icon": "mail",
+                        "link": "/admin/school/contactmessage/",
+                    },
+                    {
+                        "title": "Newsletter Subscribers",
+                        "icon": "mark_email_read",
+                        "link": "/admin/school/newslettersubscriber/",
+                    },
+                    {
+                        "title": "Grade Mappings (SMS)",
+                        "icon": "sync_alt",
+                        "link": "/admin/school/grademapping/",
+                    },
+                ],
+            },
+            {
+                "title": "Campus Life & Updates",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Events",
+                        "icon": "event",
+                        "link": "/admin/school/event/",
+                    },
+                    {
+                        "title": "Announcements",
+                        "icon": "campaign",
+                        "link": "/admin/school/announcement/",
+                    },
+                    {
+                        "title": "Gallery Photos",
+                        "icon": "photo_library",
+                        "link": "/admin/school/galleryitem/",
+                    },
+                    {
+                        "title": "Gallery Categories",
+                        "icon": "category",
+                        "link": "/admin/school/gallerycategory/",
+                    },
+                ],
+            },
+            {
+                "title": "Home Page Sections",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Home Page Content",
+                        "icon": "home",
+                        "link": "/admin/school/homepagecontent/",
+                    },
+                    {
+                        "title": "Hero Slides",
+                        "icon": "view_carousel",
+                        "link": "/admin/school/heroslide/",
+                    },
+                    {
+                        "title": "School Stats",
+                        "icon": "analytics",
+                        "link": "/admin/school/schoolstat/",
+                    },
+                    {
+                        "title": "Academic Programs",
+                        "icon": "menu_book",
+                        "link": "/admin/school/academicprogram/",
+                    },
+                    {
+                        "title": "Campus Facilities",
+                        "icon": "apartment",
+                        "link": "/admin/school/campusfacility/",
+                    },
+                    {
+                        "title": "Clubs & Athletics",
+                        "icon": "sports_soccer",
+                        "link": "/admin/school/clubactivity/",
+                    },
+                    {
+                        "title": "Daily Schedule",
+                        "icon": "schedule",
+                        "link": "/admin/school/dailyscheduleitem/",
+                    },
+                    {
+                        "title": "Achievements",
+                        "icon": "emoji_events",
+                        "link": "/admin/school/achievement/",
+                    },
+                    {
+                        "title": "Partners & Affiliations",
+                        "icon": "handshake",
+                        "link": "/admin/school/partnerlogo/",
+                    },
+                    {
+                        "title": "Testimonials",
+                        "icon": "format_quote",
+                        "link": "/admin/school/testimonial/",
+                    },
+                ],
+            },
+            {
+                "title": "About & Admissions Content",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "About Page Content",
+                        "icon": "info",
+                        "link": "/admin/school/aboutpagecontent/",
+                    },
+                    {
+                        "title": "Core Values",
+                        "icon": "star",
+                        "link": "/admin/school/corevalue/",
+                    },
+                    {
+                        "title": "Staff & Leadership",
+                        "icon": "groups",
+                        "link": "/admin/school/staffmember/",
+                    },
+                    {
+                        "title": "Admission Page Content",
+                        "icon": "assignment",
+                        "link": "/admin/school/admissionpagecontent/",
+                    },
+                    {
+                        "title": "Admission Steps",
+                        "icon": "format_list_numbered",
+                        "link": "/admin/school/admissionstep/",
+                    },
+                    {
+                        "title": "Admission Requirements",
+                        "icon": "checklist",
+                        "link": "/admin/school/admissionrequirement/",
+                    },
+                    {
+                        "title": "Tuition & Fees",
+                        "icon": "attach_money",
+                        "link": "/admin/school/tuitionfee/",
+                    },
+                    {
+                        "title": "Admission FAQs",
+                        "icon": "quiz",
+                        "link": "/admin/school/admissionfaq/",
+                    },
+                ],
+            },
+            {
+                "title": "Site & Contact",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Site Settings",
+                        "icon": "settings",
+                        "link": "/admin/school/sitesettings/",
+                    },
+                    {
+                        "title": "Navigation Links",
+                        "icon": "menu",
+                        "link": "/admin/school/navlink/",
+                    },
+                    {
+                        "title": "Page Headers",
+                        "icon": "web_asset",
+                        "link": "/admin/school/pageheader/",
+                    },
+                    {
+                        "title": "Contact Page Content",
+                        "icon": "contact_page",
+                        "link": "/admin/school/contactpagecontent/",
+                    },
+                ],
+            },
+        ],
     },
 }

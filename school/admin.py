@@ -2,9 +2,16 @@ import csv
 
 from django.conf import settings
 from django.contrib import admin, messages
+from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.models import Group, User
+from django.db import models as db_models
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils.html import format_html
+from unfold.admin import ModelAdmin as UnfoldModelAdmin
+from unfold.contrib.forms.widgets import WysiwygWidget
+from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
 from .models import (
     AboutPageContent,
@@ -43,7 +50,7 @@ from .services import notifications
 from .services.basic_sms import sync_application_to_basic_sms
 
 
-class SingletonAdmin(admin.ModelAdmin):
+class SingletonAdmin(UnfoldModelAdmin):
     """Prevents creating multiple rows or deleting the singleton configuration."""
 
     def has_add_permission(self, request):
@@ -148,19 +155,19 @@ class SiteSettingsAdmin(SingletonAdmin):
 
 
 @admin.register(NavLink)
-class NavLinkAdmin(admin.ModelAdmin):
+class NavLinkAdmin(UnfoldModelAdmin):
     list_display = ("label", "url", "location", "order", "is_active")
     list_filter = ("location", "is_active")
     list_editable = ("order", "is_active")
 
 
 @admin.register(PageHeader)
-class PageHeaderAdmin(admin.ModelAdmin):
+class PageHeaderAdmin(UnfoldModelAdmin):
     list_display = ("page_slug", "title", "eyebrow")
 
 
 @admin.register(HeroSlide)
-class HeroSlideAdmin(ImagePreviewMixin, admin.ModelAdmin):
+class HeroSlideAdmin(ImagePreviewMixin, UnfoldModelAdmin):
     list_display = ("thumbnail_preview", "title", "order", "is_active")
     list_editable = ("order", "is_active")
 
@@ -171,13 +178,13 @@ class HomePageContentAdmin(SingletonAdmin):
 
 
 @admin.register(SchoolStat)
-class SchoolStatAdmin(admin.ModelAdmin):
+class SchoolStatAdmin(UnfoldModelAdmin):
     list_display = ("value", "label", "icon_name", "order", "is_active")
     list_editable = ("order", "is_active")
 
 
 @admin.register(AcademicProgram)
-class AcademicProgramAdmin(admin.ModelAdmin):
+class AcademicProgramAdmin(UnfoldModelAdmin):
     list_display = ("title", "grade_range", "slug", "order", "is_active")
     list_editable = ("order", "is_active")
     prepopulated_fields = {"slug": ("title",)}
@@ -185,24 +192,24 @@ class AcademicProgramAdmin(admin.ModelAdmin):
 
 
 @admin.register(Testimonial)
-class TestimonialAdmin(admin.ModelAdmin):
+class TestimonialAdmin(UnfoldModelAdmin):
     list_display = ("author_name", "author_role", "order", "is_active")
     list_editable = ("order", "is_active")
 
 
 @admin.register(AboutPageContent)
 class AboutPageContentAdmin(SingletonAdmin):
-    pass
+    formfield_overrides = {db_models.TextField: {"widget": WysiwygWidget}}
 
 
 @admin.register(CoreValue)
-class CoreValueAdmin(admin.ModelAdmin):
+class CoreValueAdmin(UnfoldModelAdmin):
     list_display = ("title", "icon_name", "order", "is_active")
     list_editable = ("order", "is_active")
 
 
 @admin.register(StaffMember)
-class StaffMemberAdmin(ImagePreviewMixin, admin.ModelAdmin):
+class StaffMemberAdmin(ImagePreviewMixin, UnfoldModelAdmin):
     image_field_name = "photo"
     list_display = ("thumbnail_preview", "name", "role", "department", "is_leadership", "order", "is_active")
     list_filter = ("is_leadership", "is_active", "department")
@@ -212,14 +219,14 @@ class StaffMemberAdmin(ImagePreviewMixin, admin.ModelAdmin):
 
 
 @admin.register(GalleryCategory)
-class GalleryCategoryAdmin(admin.ModelAdmin):
+class GalleryCategoryAdmin(UnfoldModelAdmin):
     list_display = ("name", "slug", "order")
     prepopulated_fields = {"slug": ("name",)}
     list_editable = ("order",)
 
 
 @admin.register(GalleryItem)
-class GalleryItemAdmin(ImagePreviewMixin, admin.ModelAdmin):
+class GalleryItemAdmin(ImagePreviewMixin, UnfoldModelAdmin):
     list_display = ("thumbnail_preview", "title", "category", "taken_date", "is_featured", "order", "is_active")
     list_filter = ("category", "is_featured", "is_active")
     list_editable = ("is_featured", "order", "is_active")
@@ -227,7 +234,8 @@ class GalleryItemAdmin(ImagePreviewMixin, admin.ModelAdmin):
 
 
 @admin.register(Event)
-class EventAdmin(ImagePreviewMixin, admin.ModelAdmin):
+class EventAdmin(ImagePreviewMixin, UnfoldModelAdmin):
+    formfield_overrides = {db_models.TextField: {"widget": WysiwygWidget}}
     list_display = ("thumbnail_preview", "title", "category", "event_date", "location", "is_featured", "is_published")
     list_filter = ("category", "is_featured", "is_published", "event_date")
     prepopulated_fields = {"slug": ("title",)}
@@ -236,7 +244,8 @@ class EventAdmin(ImagePreviewMixin, admin.ModelAdmin):
 
 
 @admin.register(Announcement)
-class AnnouncementAdmin(admin.ModelAdmin):
+class AnnouncementAdmin(UnfoldModelAdmin):
+    formfield_overrides = {db_models.TextField: {"widget": WysiwygWidget}}
     list_display = ("title", "priority", "category", "published_at", "is_pinned", "is_published")
     list_filter = ("priority", "is_pinned", "is_published")
     prepopulated_fields = {"slug": ("title",)}
@@ -246,29 +255,29 @@ class AnnouncementAdmin(admin.ModelAdmin):
 
 @admin.register(AdmissionPageContent)
 class AdmissionPageContentAdmin(SingletonAdmin):
-    pass
+    formfield_overrides = {db_models.TextField: {"widget": WysiwygWidget}}
 
 
 @admin.register(AdmissionStep)
-class AdmissionStepAdmin(admin.ModelAdmin):
+class AdmissionStepAdmin(UnfoldModelAdmin):
     list_display = ("step_number", "title", "order")
     list_editable = ("order",)
 
 
 @admin.register(AdmissionRequirement)
-class AdmissionRequirementAdmin(admin.ModelAdmin):
+class AdmissionRequirementAdmin(UnfoldModelAdmin):
     list_display = ("grade_level", "title", "order")
     list_editable = ("order",)
 
 
 @admin.register(TuitionFee)
-class TuitionFeeAdmin(admin.ModelAdmin):
+class TuitionFeeAdmin(UnfoldModelAdmin):
     list_display = ("grade_level", "tuition_amount", "registration_fee", "billing_cycle", "order")
     list_editable = ("order",)
 
 
 @admin.register(AdmissionFAQ)
-class AdmissionFAQAdmin(admin.ModelAdmin):
+class AdmissionFAQAdmin(UnfoldModelAdmin):
     list_display = ("question", "order", "is_active")
     list_editable = ("order", "is_active")
 
@@ -324,7 +333,7 @@ def force_enroll_to_sms(modeladmin, request, queryset):
 
 
 @admin.register(AdmissionApplication)
-class AdmissionApplicationAdmin(admin.ModelAdmin):
+class AdmissionApplicationAdmin(UnfoldModelAdmin):
     list_display = (
         "reference_code",
         "student_first_name",
@@ -528,7 +537,7 @@ def mark_messages_unread(modeladmin, request, queryset):
 
 
 @admin.register(ContactMessage)
-class ContactMessageAdmin(admin.ModelAdmin):
+class ContactMessageAdmin(UnfoldModelAdmin):
     list_display = ("subject", "name", "email", "is_read", "submitted_at")
     list_filter = ("is_read", "submitted_at")
     search_fields = ("name", "email", "subject", "message")
@@ -537,14 +546,14 @@ class ContactMessageAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampusFacility)
-class CampusFacilityAdmin(admin.ModelAdmin):
+class CampusFacilityAdmin(UnfoldModelAdmin):
     list_display = ("title", "category", "order", "is_active")
     list_filter = ("category", "is_active")
     list_editable = ("order", "is_active")
 
 
 @admin.register(Achievement)
-class AchievementAdmin(admin.ModelAdmin):
+class AchievementAdmin(UnfoldModelAdmin):
     list_display = ("title", "year", "issuing_body", "order", "is_active")
     list_filter = ("year", "is_active")
     list_editable = ("order", "is_active")
@@ -576,7 +585,7 @@ def resend_newsletter_confirmation(modeladmin, request, queryset):
 
 
 @admin.register(NewsletterSubscriber)
-class NewsletterSubscriberAdmin(admin.ModelAdmin):
+class NewsletterSubscriberAdmin(UnfoldModelAdmin):
     list_display = (
         "email",
         "is_confirmed",
@@ -592,7 +601,7 @@ class NewsletterSubscriberAdmin(admin.ModelAdmin):
 
 
 @admin.register(ApplicationPayment)
-class ApplicationPaymentAdmin(admin.ModelAdmin):
+class ApplicationPaymentAdmin(UnfoldModelAdmin):
     list_display = (
         "reference",
         "application",
@@ -627,26 +636,42 @@ class ApplicationPaymentAdmin(admin.ModelAdmin):
 
 
 @admin.register(GradeMapping)
-class GradeMappingAdmin(admin.ModelAdmin):
+class GradeMappingAdmin(UnfoldModelAdmin):
     list_display = ("applying_grade", "sms_level", "sms_class_id")
     list_editable = ("sms_level", "sms_class_id")
 
 
 @admin.register(ClubActivity)
-class ClubActivityAdmin(admin.ModelAdmin):
+class ClubActivityAdmin(UnfoldModelAdmin):
     list_display = ("name", "category", "schedule", "order", "is_active")
     list_filter = ("category", "is_active")
     list_editable = ("order", "is_active")
 
 
 @admin.register(DailyScheduleItem)
-class DailyScheduleItemAdmin(admin.ModelAdmin):
+class DailyScheduleItemAdmin(UnfoldModelAdmin):
     list_display = ("time_range", "activity", "division", "order", "is_active")
     list_editable = ("order", "is_active")
 
 
 @admin.register(PartnerLogo)
-class PartnerLogoAdmin(ImagePreviewMixin, admin.ModelAdmin):
+class PartnerLogoAdmin(ImagePreviewMixin, UnfoldModelAdmin):
     image_field_name = "logo"
     list_display = ("thumbnail_preview", "name", "category", "order", "is_active")
     list_editable = ("order", "is_active")
+
+
+admin.site.unregister(User)
+admin.site.unregister(Group)
+
+
+@admin.register(User)
+class UserAdmin(BaseUserAdmin, UnfoldModelAdmin):
+    form = UserChangeForm
+    add_form = UserCreationForm
+    change_password_form = AdminPasswordChangeForm
+
+
+@admin.register(Group)
+class GroupAdmin(BaseGroupAdmin, UnfoldModelAdmin):
+    pass

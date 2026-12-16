@@ -1,85 +1,62 @@
-{% extends "admin/base_site.html" %}
-{% load i18n static admin_filters admin_stats %}
+{% extends 'admin/base.html' %}
+{% load i18n %}
 
-{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static "admin/css/dashboard.css" %}">{% endblock %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
-{% block coltype %}colMS{% endblock %}
-
-{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
-
-{% block nav-breadcrumbs %}{% endblock %}
-
-{% block nav-sidebar %}{% endblock %}
-
-{% block content %}
-{% admin_stats as stats %}
-<div class="module" style="margin-bottom: 20px;">
-  <h2>School overview</h2>
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; padding: 12px;">
-    <a href="{% url 'admin:school_admissionapplication_changelist' %}" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
-      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.applications_new }}</span>
-      <span style="color:var(--body-quiet-color,#666);">New applications</span>
-    </a>
-    <a href="{% url 'admin:school_admissionapplication_changelist' %}?status__exact=review" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
-      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.applications_review }}</span>
-      <span style="color:var(--body-quiet-color,#666);">In review / interview</span>
-    </a>
-    <a href="{% url 'admin:school_admissionapplication_changelist' %}?status__exact=accepted" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
-      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.applications_accepted }}</span>
-      <span style="color:var(--body-quiet-color,#666);">Accepted</span>
-    </a>
-    <a href="{% url 'admin:school_contactmessage_changelist' %}?is_read__exact=0" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
-      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.messages_unread }}</span>
-      <span style="color:var(--body-quiet-color,#666);">Unread inquiries</span>
-    </a>
-    <a href="{% url 'admin:school_newslettersubscriber_changelist' %}" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
-      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.subscribers_confirmed }}</span>
-      <span style="color:var(--body-quiet-color,#666);">Confirmed subscribers</span>
-    </a>
-    <a href="{% url 'admin:school_event_changelist' %}" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
-      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.events_upcoming }}</span>
-      <span style="color:var(--body-quiet-color,#666);">Upcoming events</span>
-    </a>
-    <a href="{% url 'admin:school_admissionapplication_changelist' %}" style="display:block;padding:16px;border:1px solid var(--hairline-color,#e0e0e0);border-radius:8px;text-decoration:none;">
-      <span style="font-size:26px;font-weight:700;display:block;color:var(--primary,#1B365D);">{{ stats.applications_total }}</span>
-      <span style="color:var(--body-quiet-color,#666);">Applications all time</span>
-    </a>
-  </div>
-</div>
-<div id="content-main" class="app-list">
-  {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
-</div>
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
 {% endblock %}
 
-{% block sidebar %}
-<div id="content-related">
-    <div class="module" id="recent-actions-module">
-        <h2>{% translate 'Recent actions' %}</h2>
-        <h3>{% translate 'My actions' %}</h3>
-            {% load log %}
-            {% get_admin_log 10 as admin_log for_user user %}
-            {% if not admin_log %}
-            <p>{% translate 'None available' %}</p>
-            {% else %}
-            <ul class="actionlist">
-            {% for entry in admin_log %}
-            <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
-                <span class="visually-hidden">{% if entry.is_addition %}{% translate 'Added:' %}{% elif entry.is_change %}{% translate 'Changed:' %}{% elif entry.is_deletion %}{% translate 'Deleted:' %}{% endif %}</span>
-                {% if entry.is_deletion or not entry.get_admin_url %}
-                    {{ entry.object_repr|to_object_display_value }}
-                {% else %}
-                    <a href="{{ entry.get_admin_url }}">{{ entry.object_repr|to_object_display_value }}</a>
-                {% endif %}
-                <br>
-                {% if entry.content_type %}
-                    <span class="mini quiet">{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}</span>
-                {% else %}
-                    <span class="mini quiet">{% translate 'Unknown content' %}</span>
-                {% endif %}
-            </li>
+{% block content %}
+    {% if kpi_cards %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+            {% for card in kpi_cards %}
+                <a href="{{ card.url }}" class="bg-white dark:bg-base-900 border border-base-200 dark:border-base-800 rounded-default p-5 shadow-xs hover:border-primary-500 transition-colors block">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-base-500 dark:text-base-400">{{ card.title }}</span>
+                        <span class="material-symbols-outlined text-primary-600 dark:text-primary-400 text-xl">{{ card.icon }}</span>
+                    </div>
+                    <div class="text-3xl font-bold text-base-900 dark:text-white mb-1">{{ card.value }}</div>
+                    <div class="text-xs text-base-500 dark:text-base-400">{{ card.subtitle }}</div>
+                </a>
             {% endfor %}
-            </ul>
-            {% endif %}
-    </div>
-</div>
+        </div>
+    {% endif %}
+
+    {% if recent_applications %}
+        <div class="bg-white dark:bg-base-900 border border-base-200 dark:border-base-800 rounded-default p-5 shadow-xs mb-8">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-semibold text-base-900 dark:text-white">Recent Admission Applications</h2>
+                <a href="/admin/school/admissionapplication/" class="text-sm font-medium text-primary-600 hover:underline">View all</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-base-200 dark:border-base-800 text-xs uppercase text-base-500">
+                            <th class="py-2 pr-4">Reference</th>
+                            <th class="py-2 pr-4">Student</th>
+                            <th class="py-2 pr-4">Grade</th>
+                            <th class="py-2 pr-4">Status</th>
+                            <th class="py-2">Submitted</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for app in recent_applications %}
+                            <tr class="border-b border-base-100 dark:border-base-800/60 last:border-0">
+                                <td class="py-2.5 pr-4 font-semibold text-primary-600">
+                                    <a href="/admin/school/admissionapplication/{{ app.pk }}/change/">{{ app.reference_code|default:app.pk }}</a>
+                                </td>
+                                <td class="py-2.5 pr-4 text-base-900 dark:text-white">{{ app.student_first_name }} {{ app.student_last_name }}</td>
+                                <td class="py-2.5 pr-4 text-base-600 dark:text-base-300">{{ app.get_applying_grade_display }}</td>
+                                <td class="py-2.5 pr-4">{{ app.get_status_display }}</td>
+                                <td class="py-2.5 text-base-500">{{ app.submitted_at|date:"M d, Y" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+
+    {% include "unfold/helpers/dashboard_default.html" %}
 {% endblock %}

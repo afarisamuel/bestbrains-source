@@ -437,6 +437,9 @@ class HomePageContent(SingletonModel):
     visit_subtitle = models.TextField(
         default="Meet our educators, explore classrooms, and experience our learning community firsthand."
     )
+    principal_eyebrow = models.CharField(
+        max_length=80, default="Leadership Message"
+    )
 
     class Meta:
         verbose_name = "Home Page Content"
@@ -833,6 +836,24 @@ class AdmissionPageContent(SingletonModel):
         validators=[FileExtensionValidator(["pdf"])],
         help_text="Optional downloadable school prospectus PDF.",
     )
+    status_eyebrow = models.CharField(
+        max_length=80, default="Admissions Tracker"
+    )
+    status_title = models.CharField(
+        max_length=160, default="Check Application Status"
+    )
+    status_subtitle = models.TextField(
+        default="Enter your application reference code and parent email address."
+    )
+    status_guide_title = models.CharField(
+        max_length=160, default="Finding Your Reference Code"
+    )
+    status_guide_body = models.TextField(
+        default=(
+            "After submitting an online application, you receive a unique reference code "
+            "(for example, BB-2026-0001) on the confirmation screen and in your confirmation email."
+        )
+    )
 
     class Meta:
         verbose_name = "Admission Page Content"
@@ -1023,6 +1044,15 @@ class ContactPageContent(SingletonModel):
     )
     map_eyebrow = models.CharField(max_length=80, default="Visit Campus")
     map_title = models.CharField(max_length=160, default="Find Us on the Map")
+    admissions_card_title = models.CharField(
+        max_length=120, default="Admissions & Tours"
+    )
+    admissions_card_body = models.TextField(
+        default=(
+            "Looking to enroll your child or check an existing application? "
+            "Use our online admissions portal."
+        )
+    )
 
     class Meta:
         verbose_name = "Contact Page Content"

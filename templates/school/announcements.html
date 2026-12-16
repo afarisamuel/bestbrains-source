@@ -6,9 +6,11 @@
   {% include "includes/page_header.html" %}
 
   <div class="container-fluid py-5">
-    <div class="container py-5">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5">
-        <div class="d-flex flex-wrap gap-2">
+    <div class="container py-4">
+      <!-- Filter & Search Toolbar -->
+      <div class="filter-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="small fw-bold text-uppercase text-muted me-1">Priority:</span>
           <a href="{% url 'school:announcements' %}{% if search_query %}?q={{ search_query }}{% endif %}" class="filter-pill-btn {% if not selected_priority %}active{% endif %}">All</a>
           {% for value, label in priority_choices %}
             <a href="?priority={{ value }}{% if search_query %}&q={{ search_query }}{% endif %}" class="filter-pill-btn {% if selected_priority == value %}active{% endif %}">
@@ -19,43 +21,85 @@
 
         <form method="get" class="d-flex gap-2">
           {% if selected_priority %}<input type="hidden" name="priority" value="{{ selected_priority }}">{% endif %}
-          <input type="search" name="q" value="{{ search_query }}" placeholder="Search notices..." class="form-control">
-          <button type="submit" class="btn btn-primary">Search</button>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+            <input type="search" name="q" value="{{ search_query }}" placeholder="Search notices..." class="form-control border-start-0">
+          </div>
+          <button type="submit" class="btn btn-primary flex-shrink-0">Search</button>
         </form>
       </div>
 
       {% if announcements %}
-        <div class="d-flex flex-column gap-4">
-          {% for item in announcements %}
-            <div class="feature-item bg-white border rounded p-4 h-auto wow fadeInUp" data-wow-delay="0.1s">
+        {% for item in announcements %}
+          {% if forloop.first and item.is_pinned and page_obj.number == 1 %}
+            <!-- Highlighted Pinned Notice -->
+            <div class="notice-spotlight mb-4 wow fadeInUp" data-wow-delay="0.1s">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                  <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ item.get_priority_display }}</span>
-                  <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ item.category }}</span>
-                  {% if item.is_pinned %}
-                    <span class="badge bg-primary text-dark">Pinned</span>
-                  {% endif %}
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <span class="badge bg-primary text-white px-3 py-2"><i class="fa-solid fa-thumbtack me-1"></i>Pinned Notice</span>
+                  <span class="priority-pill {{ item.priority }}"><span class="priority-dot {{ item.priority }}"></span>{{ item.get_priority_display }}</span>
+                  <span class="section-label fw-bold text-dark text-uppercase border rounded bg-white">{{ item.category }}</span>
                 </div>
-                <small class="text-muted fw-bold">{{ item.published_at|date:"M d, Y" }}</small>
+                <small class="text-dark fw-bold"><i class="fa-regular fa-calendar text-primary me-1"></i>{{ item.published_at|date:"M d, Y" }}</small>
               </div>
-              <h3 class="mb-2"><a href="{{ item.get_absolute_url }}" class="text-dark">{{ item.title }}</a></h3>
-              <p class="mb-3">{{ item.summary }}</p>
+              <h2 class="mb-2"><a href="{{ item.get_absolute_url }}" class="text-dark">{{ item.title }}</a></h2>
+              <p class="fs-5 text-muted mb-4">{{ item.summary }}</p>
               <div class="d-flex flex-wrap gap-2">
-                <a href="{{ item.get_absolute_url }}" class="btn btn-sm btn-outline-primary py-2 px-3">
+                <a href="{{ item.get_absolute_url }}" class="btn btn-primary">
                   Read Full Notice <i class="fa-solid fa-arrow-right ms-1"></i>
                 </a>
                 {% if item.attachment %}
-                  <a href="{{ item.attachment.url }}" class="btn btn-sm btn-primary py-2 px-3" target="_blank" rel="noopener">
+                  <a href="{{ item.attachment.url }}" class="btn btn-outline-primary" target="_blank" rel="noopener">
                     <i class="fa-solid fa-download me-1"></i> Download Attachment
                   </a>
                 {% endif %}
               </div>
             </div>
-          {% endfor %}
-        </div>
+            <div class="d-flex flex-column gap-3">
+          {% else %}
+            {% if forloop.first %}<div class="d-flex flex-column gap-3">{% endif %}
+            <article class="notice-feed-row wow fadeInUp" data-wow-delay="0.1s">
+              <div class="notice-date-col">
+                <span class="m">{{ item.published_at|date:"M" }}</span>
+                <span class="d">{{ item.published_at|date:"d" }}</span>
+                <span class="y">{{ item.published_at|date:"Y" }}</span>
+              </div>
+
+              <div class="flex-grow-1 w-100">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                  <span class="priority-pill {{ item.priority }}">
+                    <span class="priority-dot {{ item.priority }}"></span>{{ item.get_priority_display }}
+                  </span>
+                  <span class="section-label fw-bold text-dark text-uppercase border rounded">{{ item.category }}</span>
+                  {% if item.is_pinned %}
+                    <span class="badge bg-primary text-white"><i class="fa-solid fa-thumbtack me-1"></i>Pinned</span>
+                  {% endif %}
+                </div>
+
+                <h4 class="mb-2"><a href="{{ item.get_absolute_url }}" class="text-dark">{{ item.title }}</a></h4>
+                <p class="mb-3 text-muted">{{ item.summary }}</p>
+
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                  <a href="{{ item.get_absolute_url }}" class="fw-bold text-primary text-decoration-none">
+                    Read Full Notice <i class="fa-solid fa-arrow-right ms-1"></i>
+                  </a>
+                  {% if item.attachment %}
+                    <a href="{{ item.attachment.url }}" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener">
+                      <i class="fa-solid fa-download me-1"></i> Attachment
+                    </a>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% endif %}
+          {% if forloop.last %}</div>{% endif %}
+        {% endfor %}
       {% else %}
-        <div class="bg-white border rounded p-5 text-center">
-          <p class="mb-0">No announcements found matching your filter.</p>
+        <div class="bg-white border rounded-4 p-5 text-center">
+          <i class="fa-regular fa-bell-slash display-4 text-primary mb-3 d-block"></i>
+          <h4 class="mb-2">No Announcements Found</h4>
+          <p class="mb-3 text-muted">No announcements match your search or priority filter.</p>
+          <a href="{% url 'school:announcements' %}" class="btn btn-outline-primary">View All Notices</a>
         </div>
       {% endif %}
 

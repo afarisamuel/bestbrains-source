@@ -2,22 +2,15 @@
 {% load static %}
 
 {% block title %}{{ event.title }} | Events | {{ site_settings.school_name }}{% endblock %}
-{% block meta_description %}{{ event.summary|striptags|truncatechars:160 }}{% endblock %}
+{% block meta_description %}{{ event.summary }}{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block og_title %}{{ event.title }} | {{ site_settings.school_name }}{% endblock %}
-{% block og_description %}{{ event.summary|striptags|truncatechars:160 }}{% endblock %}
+{% block og_description %}{{ event.summary }}{% endblock %}
 {% block twitter_title %}{{ event.title }}{% endblock %}
-{% block twitter_description %}{{ event.summary|striptags|truncatechars:160 }}{% endblock %}
+{% block twitter_description %}{{ event.summary }}{% endblock %}
 {% block og_image %}
   {% if event.image %}
-    <meta property="og:image" content="{{ site_origin }}{{ event.image.url }}">
-  {% else %}
-    {{ block.super }}
-  {% endif %}
-{% endblock %}
-{% block twitter_image %}
-  {% if event.image %}
-    <meta name="twitter:image" content="{{ site_origin }}{{ event.image.url }}">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ event.image.url }}">
   {% else %}
     {{ block.super }}
   {% endif %}
@@ -28,11 +21,7 @@
     "@context": "https://schema.org",
     "@type": "Event",
     "name": "{{ event.title|escapejs }}",
-    "startDate": "{{ event_start_iso }}",
-    "endDate": "{{ event_end_iso }}",
-    "eventStatus": "https://schema.org/EventScheduled",
-    "url": "{{ canonical_url }}",
-    {% if event.image %}"image": "{{ site_origin }}{{ event.image.url }}",{% endif %}
+    "startDate": "{{ event.event_date|date:'Y-m-d' }}{% if event.start_time %}T{{ event.start_time|time:'H:i:s' }}{% endif %}",
     "location": {
       "@type": "Place",
       "name": "{{ event.location|escapejs }}"
@@ -40,9 +29,7 @@
     "description": "{{ event.summary|escapejs }}",
     "organizer": {
       "@type": "School",
-      "@id": "{{ site_origin }}/#school",
-      "name": "{{ site_settings.school_name|escapejs }}",
-      "url": "{{ site_origin }}/"
+      "name": "{{ site_settings.school_name|escapejs }}"
     }
   }
   </script>
@@ -64,24 +51,37 @@
             {% if event.start_time %} • {{ event.start_time|time:"g:i A" }}{% if event.end_time %} – {{ event.end_time|time:"g:i A" }}{% endif %}{% endif %}
             • {{ event.location }}
           </p>
-          <div class="mt-4 text-start">{% include "includes/breadcrumbs.html" %}</div>
         </div>
       </div>
     </div>
   </div>
 
   <div class="container-fluid bg-white py-5">
-    <div class="container py-5">
+    <div class="container py-4">
+      <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a href="{% url 'school:home' %}">Home</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'school:events' %}">Events</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ event.title }}</li>
+        </ol>
+      </nav>
+
       <div class="row g-5">
         <div class="col-lg-8">
-          <div class="bg-light border rounded overflow-hidden">
+          <div class="bg-white border rounded-4 overflow-hidden shadow-sm">
             {% if event.image %}
-              <img class="img-fluid w-100" style="max-height: 420px; object-fit: cover;" src="{{ event.image.url }}" alt="{{ event.title }}" loading="lazy" decoding="async">
+              <img class="img-fluid w-100" style="max-height: 440px; object-fit: cover;" src="{{ event.image.url }}" alt="{{ event.title }}">
+            {% else %}
+              <img class="img-fluid w-100" style="max-height: 360px; object-fit: cover;" src="{% static 'img/courses-2.jpg' %}" alt="{{ event.title }}">
             {% endif %}
             <div class="p-4 p-md-5">
-              <h2 class="mb-3">Event Overview</h2>
-              <p class="fs-5 mb-4">{{ event.description|linebreaksbr }}</p>
-              <div class="d-flex flex-wrap gap-3">
+              <span class="section-label fw-bold text-dark text-uppercase border rounded mb-3">
+                <i class="fa-solid fa-circle-info"></i> About This Event
+              </span>
+              <h2 class="mb-3">{{ event.title }}</h2>
+              <p class="fs-5 mb-4 text-dark lh-lg">{{ event.description|linebreaksbr }}</p>
+
+              <div class="d-flex flex-wrap gap-3 pt-4 border-top">
                 {% if event.registration_link %}
                   <a href="{{ event.registration_link }}" class="btn btn-primary" target="_blank" rel="noopener">
                     Register / RSVP <i class="fa-solid fa-arrow-right ms-1"></i>
@@ -91,7 +91,7 @@
                   <i class="fa-solid fa-calendar-plus me-1"></i> Add to Calendar
                 </a>
                 <a href="{% url 'school:events' %}" class="btn btn-outline-primary">
-                  <i class="fa-solid fa-arrow-left me-1"></i> Back to All Events
+                  <i class="fa-solid fa-arrow-left me-1"></i> All Events
                 </a>
               </div>
             </div>
@@ -99,21 +99,72 @@
         </div>
 
         <div class="col-lg-4">
-          <div class="bg-light border rounded p-4">
-            <h4 class="mb-4">More Events</h4>
-            {% if related_events %}
-              <div class="d-flex flex-column gap-3">
-                {% for item in related_events %}
-                  <div class="border-bottom pb-3">
-                    <small class="text-primary fw-bold">{{ item.event_date|date:"M d, Y" }}</small>
-                    <h5 class="mb-1"><a href="{{ item.get_absolute_url }}" class="text-dark">{{ item.title }}</a></h5>
-                    <small class="text-muted">{{ item.location }}</small>
-                  </div>
-                {% endfor %}
+          <div class="sticky-sidebar d-flex flex-column gap-4">
+            <!-- Quick Info Card -->
+            <div class="event-info-card">
+              <div class="event-info-card-header">
+                <h5 class="text-white mb-0"><i class="fa-solid fa-calendar-check me-2"></i>Event Quick Info</h5>
               </div>
-            {% else %}
-              <p class="mb-0">No other events scheduled.</p>
-            {% endif %}
+              <div class="p-4 d-flex flex-column gap-3">
+                <div class="detail-meta-item">
+                  <div class="detail-meta-icon"><i class="fa-regular fa-calendar"></i></div>
+                  <div>
+                    <small class="text-muted d-block">Date</small>
+                    <strong class="text-dark">{{ event.event_date|date:"l, M d, Y" }}</strong>
+                  </div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-icon"><i class="fa-regular fa-clock"></i></div>
+                  <div>
+                    <small class="text-muted d-block">Time</small>
+                    <strong class="text-dark">
+                      {% if event.start_time %}{{ event.start_time|time:"g:i A" }}{% if event.end_time %} – {{ event.end_time|time:"g:i A" }}{% endif %}{% else %}All Day{% endif %}
+                    </strong>
+                  </div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-icon"><i class="fa-solid fa-location-dot"></i></div>
+                  <div>
+                    <small class="text-muted d-block">Location</small>
+                    <strong class="text-dark">{{ event.location }}</strong>
+                  </div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-icon"><i class="fa-solid fa-tag"></i></div>
+                  <div>
+                    <small class="text-muted d-block">Category</small>
+                    <strong class="text-dark">{{ event.get_category_display }}</strong>
+                  </div>
+                </div>
+
+                <a href="{% url 'school:event_ics' event.slug %}" class="btn btn-primary w-100 mt-2">
+                  <i class="fa-solid fa-calendar-plus me-1"></i> Save to Calendar (.ics)
+                </a>
+              </div>
+            </div>
+
+            <!-- More Events -->
+            <div class="bg-light border rounded-4 p-4">
+              <h5 class="mb-3"><i class="fa-solid fa-calendar-week text-primary me-2"></i>Upcoming Events</h5>
+              {% if related_events %}
+                <div class="d-flex flex-column gap-3">
+                  {% for item in related_events %}
+                    <a href="{{ item.get_absolute_url }}" class="bg-white border rounded-3 p-3 d-flex align-items-center gap-3 text-decoration-none">
+                      <div class="text-center bg-light border rounded px-2 py-1 flex-shrink-0" style="min-width: 52px;">
+                        <span class="d-block text-primary fw-bold text-uppercase" style="font-size: 0.68rem;">{{ item.event_date|date:"M" }}</span>
+                        <span class="d-block text-dark fw-bold fs-5 lh-1">{{ item.event_date|date:"d" }}</span>
+                      </div>
+                      <div>
+                        <h6 class="mb-1 text-dark">{{ item.title }}</h6>
+                        <small class="text-muted"><i class="fa-solid fa-location-dot text-primary me-1"></i>{{ item.location }}</small>
+                      </div>
+                    </a>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="mb-0 text-muted small">No other events scheduled.</p>
+              {% endif %}
+            </div>
           </div>
         </div>
       </div>
