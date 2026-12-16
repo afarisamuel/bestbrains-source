@@ -9,8 +9,8 @@ set -euo pipefail
 
 # ─── CONFIGURATION — edit these before running ───────────────────────────────
 APP_NAME="bestbrains"
-DOMAIN="bestbrains.org"                      # your domain name
-APP_USER="bestbrains"                        # linux user that will own the app
+DOMAIN="bestbrainsschool.com"                      # your domain name
+APP_USER="softivite"                        # linux user that will own the app
 APP_DIR="/home/$APP_USER/$APP_NAME"          # where the project lives
 PYTHON="python3"
 GUNICORN_WORKERS=3                           # recommended: (2 × CPU cores) + 1
